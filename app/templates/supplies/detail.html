@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "supplies/_macros.html" import stock_pill %}
+{% macro hval(v) -%}{%- if v is none -%}<span class="muted">(empty)</span>{%- else -%}{{ v }}{%- endif -%}{%- endmacro %}
+{% block title %}{{ item.name }} · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/supplies">‹ Supplies</a>
+<div class="page-head">
+  <h1>{{ item.name }}</h1>
+  <span class="tag">{{ item.category }}</span>
+  {{ stock_pill(item) }}
+  {% if item.in_guideline %}<span class="tag" title="Listed in the purchasing guideline">guideline</span>{% endif %}
+  <div class="actions">
+    <form class="inline" method="post" action="/supplies/{{ item.id }}/active">
+      <input type="hidden" name="active" value="{{ 'no' if item.active else 'yes' }}">
+      <button type="submit"{% if item.active %} class="danger"{% endif %}>{{ "Deactivate" if item.active else "Reactivate" }}</button></form>
+    <a class="button" href="/supplies/new?from={{ item.id }}">Duplicate</a>
+    <a class="button primary" href="/supplies/{{ item.id }}/edit">Edit</a>
+  </div>
+  {% if not item.active %}<p class="sub">Inactive: hidden from the supplies list and the guideline. History is kept.</p>{% endif %}
+</div>
+{% if saved %}<div class="flash" role="status">Saved.</div>{% endif %}
+{% if adjusted %}<div class="flash" role="status">On hand: {{ item.quantity }}.</div>{% endif %}
+{% if error %}<div class="error" role="alert">Enter a whole number to change the count by, or a count of 0 or more.</div>{% endif %}
+{% if upc_error %}<div class="error" role="alert">{{ upc_error }}</div>{% endif %}
+
+<div class="grid-2">
+<section class="card" id="adjust" aria-labelledby="adjust-h">
+<h2 id="adjust-h">On hand</h2>
+<p class="stock-count"><span class="n">{{ item.quantity }}</span>
+  {% if item.reorder_at is not none %}<span class="muted">reorder at {{ item.reorder_at }}</span>{% else %}<span class="muted">no reorder point</span>{% endif %}</p>
+<form method="post" action="/supplies/{{ item.id }}/adjust" class="filters">
+  <input type="hidden" name="back" value="/supplies/{{ item.id }}">
+  <button type="submit" name="delta" value="-1"{% if not item.quantity %} disabled{% endif %} aria-label="Remove one">−1</button>
+  <button type="submit" name="delta" value="1" aria-label="Add one">+1</button>
+</form>
+<form method="post" action="/supplies/{{ item.id }}/adjust" class="filters">
+  <input type="hidden" name="back" value="/supplies/{{ item.id }}">
+  <label>Change by<input type="number" name="delta" step="1" size="6" placeholder="+10 or -3"></label>
+  <label>Note<input name="note" maxlength="200" placeholder="e.g. PO 1234 received"></label>
+  <button type="submit" class="primary">Adjust</button>
+</form>
+<form method="post" action="/supplies/{{ item.id }}/adjust" class="filters">
+  <input type="hidden" name="back" value="/supplies/{{ item.id }}">
+  <label>Set count to<input type="number" name="set" min="0" step="1" size="6" required></label>
+  <label>Note<input name="note" maxlength="200" placeholder="e.g. stock count"></label>
+  <button type="submit">Set</button>
+</form>
+</section>
+
+<section class="card">
+<h2>Purchasing</h2>
+<table class="kv">
+<tr><th>Minimum specs</th><td>{{ item.min_specs or "" }}</td></tr>
+<tr><th>Standard product</th><td>{{ item.product_name or "" }}</td></tr>
+<tr><th>Part number</th><td>{{ item.part_number or "" }}</td></tr>
+<tr><th>Typical price</th><td>{% if item.typical_price is not none %}{{ item.typical_price|usd }} <span class="muted">per unit</span>{% else %}<span class="muted">Not set</span>{% endif %}</td></tr>
+<tr><th>Purchase links</th><td>{% for label, url in links %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }} ↗</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">None</span>{% endfor %}</td></tr>
+</table>
+</section>
+</div>
+
+<section id="upcs" aria-labelledby="upcs-h">
+<style>tr.upc-hl > td { background: var(--ok-bg); } tr.upc-hl > td:first-child { box-shadow: inset 3px 0 0 var(--ok-border); }</style>
+<h2 id="upcs-h">On hand by barcode</h2>
+<p class="muted small">On hand above is the sum of these rows. +/- and Adjust above add to the first No barcode row; a decrease takes from the No barcode rows (top first), then from the barcode rows. An item can have several No barcode rows, each with its own label (e.g. used stock). A row with 0 on hand can be removed.</p>
+<table>
+<thead><tr><th>Barcode</th><th>Label</th><th class="num">On hand</th><th>Change</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}{% set rn = r.upc or r.label or no_upc %}
+<tr id="upc-{{ r.id }}"{% if highlight and r.upc == highlight %} class="upc-hl" aria-current="true"{% endif %}>
+  <td class="nowrap">{% if r.upc %}<code>{{ r.upc }}</code>{% else %}<span class="muted">{{ no_upc }}</span>{% endif %}</td>
+  <td><form class="inline filters" method="post" action="/supplies/{{ item.id }}/upcs/{{ r.id }}/label">
+    <input name="label" type="text" inputmode="text" data-autosave maxlength="{{ upc_label_max }}" size="18" value="{{ r.label or '' }}" aria-label="Label for {{ rn }}" placeholder="e.g. 6 ft, black">
+    <button type="submit">Save</button></form></td>
+  <td class="num"><span class="qty">
+    <form class="inline" method="post" action="/supplies/{{ item.id }}/upcs/{{ r.id }}/adjust">
+      <button type="submit" name="delta" value="-1"{% if not r.quantity %} disabled{% endif %} aria-label="Remove one {{ rn }}" title="Remove one">−</button>
+      <span class="n">{{ r.quantity }}</span>
+      <button type="submit" name="delta" value="1" aria-label="Add one {{ rn }}" title="Add one"{% if highlight and r.upc == highlight %} autofocus{% endif %}>+</button></form></span></td>
+  <td><form class="inline filters" method="post" action="/supplies/{{ item.id }}/upcs/{{ r.id }}/adjust">
+    <input type="number" name="delta" step="1" size="5" placeholder="+10 / -3" aria-label="Change {{ rn }} by">
+    <input name="note" maxlength="200" size="14" placeholder="Note" aria-label="Note">
+    <button type="submit">Adjust</button></form></td>
+  <td>{% if not r.quantity %}<form class="inline" method="post" action="/supplies/{{ item.id }}/upcs/{{ r.id }}/delete">
+    <button type="submit" class="danger" aria-label="Remove {{ rn }}">Remove</button></form>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="5" class="empty">No barcode rows yet.</td></tr>{% endfor %}
+</tbody>
+</table>
+<form method="post" action="/supplies/{{ item.id }}/upcs" class="filters">
+  <label>Add barcode<input name="upc" maxlength="60" size="18" autocomplete="off" autocapitalize="characters" spellcheck="false" title="UPC, EAN, Amazon FNSKU or part-number barcode" placeholder="Scan or type{% if not has_no_upc %}, or empty for No barcode{% endif %}"{% if has_no_upc %} required{% endif %}></label>
+  <label>Label<input name="label" maxlength="{{ upc_label_max }}" size="16"></label>
+  <label>On hand<input type="number" name="quantity" min="0" step="1" size="5" value="0"></label>
+  <button type="submit" class="primary">Add</button>
+</form>
+<form method="post" action="/supplies/{{ item.id }}/upcs" class="filters">
+  <input type="hidden" name="upc" value="">
+  <label>Add loose row (no barcode)<input name="label" maxlength="{{ upc_label_max }}" size="22" required placeholder="e.g. Used ThinkPad TB4 Dock"></label>
+  <label>On hand<input type="number" name="quantity" min="0" step="1" size="5" value="0"></label>
+  <button type="submit">Add loose row</button>
+</form>
+</section>
+
+<h2>Details</h2>
+<table class="kv">
+<tr><th>Category</th><td>{{ item.category }}</td></tr>
+<tr><th>Location</th><td>{{ item.location or "" }}</td></tr>
+<tr><th>Notes</th><td class="pre">{{ item.notes or "" }}</td></tr>
+<tr><th>In purchasing guideline</th><td>{{ "Yes" if item.in_guideline else "No" }}</td></tr>
+<tr><th>Active</th><td>{{ "Yes" if item.active else "No" }}</td></tr>
+</table>
+
+<h2>History</h2>
+<table>
+<thead><tr><th>When</th><th>By</th><th>Field</th><th>Old</th><th>New</th><th>Note</th></tr></thead>
+<tbody>
+{% for h in history %}
+<tr><td class="nowrap">{{ h.at.strftime("%Y-%m-%d %H:%M") if h.at else "" }}</td><td>{{ h.actor }}</td><td>{{ labels.get(h.field, h.field) }}</td>
+  <td class="pre">{{ hval(h.old_value) }}</td><td class="pre">{{ hval(h.new_value) }}</td><td>{{ h.note or "" }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No history.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+<script src="/static/upc-label.js"></script>
+{% endblock %}

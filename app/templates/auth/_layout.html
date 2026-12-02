@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}IT Inventory{% endblock %}</title>
+{% include "_theme.html" %}
+{% include "_ui.html" %}
+</head>
+<body>
+<header class="topbar"><span class="brand">IT Inventory</span></header>
+<main class="narrow">
+<div class="auth-card">
+{% block content %}{% endblock %}
+</div>
+</main>
+</body>
+</html>

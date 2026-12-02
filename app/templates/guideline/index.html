@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Templates · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<h1>Templates</h1>
+<p class="muted">Documents and files to download or maintain.</p>
+<section class="card">
+<h2>IT Purchasing Guideline</h2>
+<p>Overview, edit, publish and releases of the purchasing guideline.</p>
+<p><a class="button primary" href="{{ base }}">Open guideline</a>
+  <a class="button" href="{{ base }}/edit">Edit content</a>
+  <a class="button" href="{{ base }}/draft">View draft</a>
+  <a class="button" href="{{ base }}/draft.docx">Download draft (.docx)</a>
+  {% if latest %}<a class="button" href="{{ base }}/releases/{{ latest.id }}.docx">Download latest release v{{ latest.version }} (.docx)</a>{% endif %}</p>
+</section>
+<section class="card">
+<h2>Device import template (CSV)</h2>
+<p>Header row with every device column, for the CSV import on <a href="/imports">Add devices</a>.</p>
+<p><a class="button" href="/imports/template.csv">Download CSV template</a></p>
+</section>
+</div>
+{% endblock %}

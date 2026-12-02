@@ -1,0 +1,97 @@
+{
+ "code": 0,
+ "costMillis": 1539,
+ "requestId": "FAKE00000004",
+ "responseHost": "eservice-upsell-fake",
+ "msg": {
+  "desc": "Success",
+  "value": null
+ },
+ "data": {
+  "machineInfo": {
+   "buildDate": "",
+   "model": "A06WIN",
+   "product": "83CCA06WIN",
+   "productName": "Lenovo V15 G4 IRU - Type 83CC",
+   "serial": "PF0FAKE4",
+   "status": "SH",
+   "type": "83CC",
+   "imei": "",
+   "popDate": "",
+   "swapImei": "",
+   "shipToCountry": "",
+   "shipDate": "2025-02-24",
+   "brand": "IPG",
+   "series": "LENOVO-V-SERIES-LAPTOPS",
+   "subSeries": "LENOVO-V15-G4-IRU",
+   "group": "LAPTOPS-AND-NETBOOKS",
+   "productImage": "https://download.lenovo.com/images/ProdImageLaptops/lenovo_v14_15_g4.jpg",
+   "baseStartDate": "2025-02-24",
+   "eosDate": "2029-11-03",
+   "maxDuration": 48,
+   "tier": "SMB Entry",
+   "fullId": "LAPTOPS-AND-NETBOOKS/LENOVO-V-SERIES-LAPTOPS/LENOVO-V15-G4-IRU/83CC/83CCA06WIN/PF0FAKE4",
+   "specification": "<table class='ModelSpecification'><tr><td>Processor</td><td>1x 13th Generation Intel® Core™ i7-13620H Processor(Core™ i7-13620H)</td></tr><tr><td>Memory</td><td>1x 8 GB DDR4-3200</td><td>1x 8 GB DDR4-3200</td></tr><tr><td>Hard Drive</td><td>1x 512 GB SSD PCIe</td></tr><tr><td>Wireless Network</td><td>1x Bluetooth® 5.1 or above<br>Wi-Fi 6 2x2 AX</td></tr><tr><td>Ports</td><td>1x 1 x RJ45<br>1 x USB3.1 Gen1 (5G)<br>1 x USB 2.0<br>1 x Type C (USB3.1 Gen1 + DP1.2 + PD + full function, PD support only 20V)</td></tr><tr><td>Camera</td><td>1x 720P HD with Dual Microphone and Privacy Shutter</td></tr><tr><td>Graphics</td><td>1x Intel® UHD Graphics</td></tr><tr><td>Monitor</td><td>15.6\" FHD</td></tr><tr><td>Form Factor</td><td>Ultraslim Notebook</td></tr><tr><td>Included Warranty</td><td>1CourierCarryin</td></tr></table>",
+   "tablet": false
+  },
+  "baseWarranties": [
+   {
+    "sdf": "12C",
+    "type": "BASE",
+    "category": "MACHINE",
+    "deliveryType": "DEPOT",
+    "lastDeliveryType": "DEPOT",
+    "deliveryTypeList": [
+     "DEPOT"
+    ],
+    "deliveryTypeName": "Depot Support",
+    "duration": 12,
+    "name": "1Y Carry-in Warranty",
+    "description": "This product has a one year limited warranty and is entitled to parts, labor and carry-in repair service. In some countries, courier service will be provided. Many parts can also be delivered to you using the Customer Replaceable Unit (CRU) method.",
+    "startDate": "2025-02-24",
+    "endDate": "2026-03-25",
+    "level": "GOOD",
+    "image": "https://download.lenovo.com/Images/Warranties/depot.png",
+    "remainingDays": 0,
+    "remainingMonths": 0,
+    "plusBundleSubItem": false
+   }
+  ],
+  "upgradeWarranties": [],
+  "contractWarranties": [],
+  "configurationServices": [],
+  "currentWarranty": {
+   "sdf": "12C",
+   "type": "BASE",
+   "category": "MACHINE",
+   "deliveryType": "DEPOT",
+   "lastDeliveryType": "DEPOT",
+   "deliveryTypeList": [
+    "DEPOT"
+   ],
+   "deliveryTypeName": "Depot Support",
+   "duration": 12,
+   "name": "1Y Carry-in Warranty",
+   "description": "This product has a one year limited warranty and is entitled to parts, labor and carry-in repair service. In some countries, courier service will be provided. Many parts can also be delivered to you using the Customer Replaceable Unit (CRU) method.",
+   "startDate": "2025-02-24",
+   "endDate": "2026-03-25",
+   "level": "GOOD",
+   "image": "https://download.lenovo.com/Images/Warranties/depot.png",
+   "remainingDays": 0,
+   "remainingMonths": 0,
+   "plusBundleSubItem": false
+  },
+  "hasActiveContract": false,
+  "regularEndDate": null,
+  "hasSpecialWarranty": false,
+  "regularDeliveryType": null,
+  "warrantyRegistered": null,
+  "oow": true,
+  "premierSupport": false,
+  "specialSupport": "",
+  "currentSpecialSupport": "",
+  "activeDeliveryTypeList": [],
+  "warrantyStatus": "Out of warranty",
+  "systemTime": "2026-11-02T22:03:51.009242777Z"
+ }
+}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · IT Inventory{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="flash" role="status">{{ summary }}</div>
+{% if not lookup_enabled %}<p class="muted">Lenovo lookups are switched off; lookups were skipped and stay pending.</p>{% endif %}
+{% if ignored %}<p class="muted">Ignored unknown columns: {{ ignored | join(", ") }}</p>{% endif %}
+{% if errors %}
+<h2>Rows not imported</h2>
+<table>
+  <thead><tr><th class="num">Row</th><th>Problem</th></tr></thead>
+  {% for e in errors %}<tr><td class="num">{{ e.row }}</td><td>{{ e.message }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if rows %}
+<h2>Devices</h2>
+<table>
+  <thead><tr>{% if rows[0].row %}<th class="num">Row</th>{% endif %}<th>Serial</th><th>Import</th><th>Lenovo lookup</th><th>Model</th></tr></thead>
+  {% for r in rows %}
+  <tr>
+    {% if rows[0].row %}<td class="num">{{ r.row }}</td>{% endif %}
+    <td><a href="/devices/{{ r.device.id }}">{{ r.serial }}</a></td>
+    <td>{{ r.action }}</td>
+    <td>{% if r.lookup == "error" %}error: {{ r.device.lookup_error }}{% elif r.lookup %}{{ r.lookup }}{% else %}<span class="muted">not requested</span>{% endif %}</td>
+    <td>{{ r.device.model or "" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+<p><a class="button" href="/imports">Back to import</a> <a class="button primary" href="/devices">All devices</a></p>
+{% endblock %}

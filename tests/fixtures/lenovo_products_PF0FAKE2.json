@@ -1,0 +1,25 @@
+[
+ {
+  "Id": "LAPTOPS-AND-NETBOOKS/THINKBOOK-SERIES/THINKBOOK-16-G6-IRL/21KH/21KH006SUS/PF0FAKE2",
+  "Guid": "",
+  "Brand": "TPG",
+  "Name": "ThinkBook 16 G6 IRL - Type 21KH",
+  "Serial": "PF0FAKE2",
+  "Type": "Product.Serial",
+  "ParentID": [
+   "3F69D47A-C6C1-38FE-9C8E-30C4512AD66D",
+   "F788151B-032A-4BBE-A97F-F86E6095FBDE",
+   "975DA540-7C4C-4BD8-BA2D-54F6BE8E333C",
+   "C7A7563E-40D7-4D42-ADEE-B8C28A023E3C",
+   "4F17B2FC-75C9-454A-836E-BE95E4F89B1A"
+  ],
+  "Image": "https://download.lenovo.com/images/ProdImageLaptops/laptops-and-netbooks.png",
+  "Popularity": "",
+  "IsChina": 0,
+  "IsSupported": true,
+  "IsSolutionParent": false,
+  "ProductBrand": "",
+  "Manufacturer": "",
+  "MvsInfo": null
+ }
+]

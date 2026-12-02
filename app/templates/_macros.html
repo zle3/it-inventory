@@ -1,0 +1,15 @@
+{# Shared markup helpers. Import with: {% from "_macros.html" import status_pill, warranty_pill %} #}
+{% set STATUS_HUES = {
+  "New": "p-pink", "In stock": "p-blue", "Needs review": "p-orange", "Verified": "p-teal", "Imaged": "p-indigo",
+  "Domain joined": "p-purple", "Deployed": "p-green", "Repair": "p-red", "Pulled for parts": "p-brown",
+  "HDD pulled": "p-brown", "E-waste": "p-gray", "Disposed": "p-gray dim",
+} %}
+{% macro status_pill(s) -%}
+{%- if s -%}<span class="pill {{ STATUS_HUES.get(s, 'p-gray') }}">{{ s }}</span>{%- endif -%}
+{%- endmacro %}
+{# Warranty end date colored by time left; thresholds live in app/warranty.py. No date: nothing. #}
+{% macro warranty_pill(end, today=none) -%}
+{%- if end -%}{%- set w = warranty_info(end, today) -%}
+<span class="pill warranty w-{{ w.level }}" title="{{ w.title }}">{{ end }}<span class="w-note">{{ w.short }}</span><span class="visually-hidden">: {{ w.title }}</span></span>
+{%- endif -%}
+{%- endmacro %}

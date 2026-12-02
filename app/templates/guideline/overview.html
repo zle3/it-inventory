@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Purchasing guideline · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/templates">‹ Templates</a>
+<div class="page-head">
+  <h1>{{ snap.title }}</h1>
+  <div class="actions">
+    <a class="button" href="/templates/guideline/edit">Edit content</a>
+    <a class="button primary" href="/templates/guideline/publish">Publish v{{ snap.version }}…</a>
+  </div>
+  <p class="sub">Built from the guideline sections and every active supply item marked "In purchasing guideline".
+    Drafts are made on request and never stored; publishing saves a final copy that never changes.</p>
+</div>
+{% if published %}<div class="flash" role="status">Published v{{ published.version }}. The final copy is saved below.</div>{% endif %}
+
+<section class="card" aria-labelledby="draft-h">
+<h2 id="draft-h">Draft v{{ snap.version }} <span class="pill p-orange">Draft</span></h2>
+<p>{{ snap.sections|length }} section(s) and {{ item_count }} default item(s) in {{ snap.supplies|length }} categories.
+  <a href="/supplies?guideline=yes">Manage default items</a>.</p>
+<p><strong>Change note:</strong> {% if snap.change_note %}{{ snap.change_note }}{% else %}<span class="muted">none yet</span> · <a href="/templates/guideline/edit">add one</a>{% endif %}</p>
+{% include "guideline/_changes.html" %}
+<p class="toolbar">
+  <a class="button" href="/templates/guideline/draft">View draft</a>
+  <a class="button" href="/templates/guideline/draft.docx">Download draft (.docx)</a>
+  <span class="muted">Every draft is marked DRAFT — not for purchasing.</span>
+</p>
+</section>
+
+<h2 id="releases">Published releases</h2>
+<table>
+<thead><tr><th>Version</th><th>Published</th><th>By</th><th>Change note</th><th>Final copy</th></tr></thead>
+<tbody>
+{% for r in releases %}
+<tr><td class="nowrap"><strong>v{{ r.version }}</strong>{% if loop.first %} <span class="pill p-green">Current</span>{% endif %}</td>
+  <td class="nowrap">{{ r.published_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ r.published_by }}</td>
+  <td>{{ r.change_note or "" }}</td>
+  <td class="nowrap"><a href="/templates/guideline/releases/{{ r.id }}">View</a> · <a href="/templates/guideline/releases/{{ r.id }}.docx">Download .docx</a></td></tr>
+{% else %}<tr><td colspan="5" class="empty">No published releases yet. v1.0.1 and earlier were made outside the app.</td></tr>{% endfor %}
+</tbody>
+</table>
+<p class="muted">Published releases cannot be edited or deleted. Publish a higher version to replace one.</p>
+</div>
+{% endblock %}

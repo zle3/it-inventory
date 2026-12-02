@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}IT Inventory{% endblock %}</title>
+{% include "_theme.html" %}
+{% include "_ui.html" %}
+</head>
+<body>
+{% set path = request.url.path %}
+<header class="topbar">
+  <a class="brand" href="/devices">IT Inventory</a>
+  <nav aria-label="Main">
+    {% for href, text in [("/devices", "Devices"), ("/supplies", "Supplies"), ("/purchasing", "Purchasing"), ("/reviews", "Reviews"), ("/imports", "Add devices"),
+                          ("/people", "People"), ("/reports", "Reports"), ("/templates", "Templates")] %}
+    <a href="{{ href }}"{% if path == href or path.startswith(href ~ "/") or (href == "/imports" and path == "/scan") %} aria-current="page"{% endif %}>{{ text }}</a>
+    {% endfor %}
+  </nav>
+  <div class="right">
+    {% set theme = request.cookies.get("theme") %}
+    <form class="inline" method="post" action="/theme">
+      <input type="hidden" name="back" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+      {% set theme = theme if theme in ('light', 'auto') else 'dark' %}
+      <button name="theme" value="{{ {'dark': 'light', 'light': 'auto', 'auto': 'dark'}[theme] }}"
+        title="Theme: dark → light → auto (follow the OS)">Theme: {{ theme }}</button>
+    </form>
+    {% if is_unlocked() %}<span class="pill p-green" title="Personal data can be read">Unlocked</span>
+    {% else %}<span class="pill p-orange" title="Log in again to read personal data">Locked</span>{% endif %}
+    <a href="/settings"{% if path == "/settings" %} aria-current="page"{% endif %}>Settings</a>
+    <a href="/account">Account</a>
+    <a href="/logout">Log out</a>
+  </div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

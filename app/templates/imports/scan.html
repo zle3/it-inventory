@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}Add devices: Scan · IT Inventory{% endblock %}
+{% block content %}
+<h1>Add devices</h1>
+{% set tab = "scan" %}{% include "imports/_tabs.html" %}
+<form method="post" action="/scan" class="scan-form">
+  <label for="scan-serial" class="muted">Serial or barcode</label>
+  <input id="scan-serial" name="serial" autofocus autocomplete="off" size="40" placeholder="Scan or type a serial, then Enter">
+  <input type="hidden" name="new_status" value="{{ new_status }}">
+  <input type="hidden" name="scan_type" value="{{ scan_type }}">
+  <button type="submit" class="primary">Add</button>
+  <span class="scan-status" aria-live="polite">New devices are added as {{ status_pill(new_status) }}</span>
+</form>
+<form method="post" action="/scan/status" class="scan-status-choice" aria-label="Status for new devices">
+  <span class="muted">Status for new devices:</span>
+  {% for s in new_statuses %}<button type="submit" name="new_status" value="{{ s }}"{% if s == new_status %} class="primary" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ s }}</button>
+  {% endfor %}<span class="muted small">Stays chosen for the next scans. Devices already in the inventory are not changed, except with Deployed chosen: then they are set to Deployed (field audit).</span>
+</form>
+<form method="post" action="/scan/type" class="scan-status-choice" aria-label="Device type for new devices">
+  <span class="muted">Device type:</span>
+  {% for t in scan_types %}<button type="submit" name="scan_type" value="{{ t }}"{% if t == scan_type %} class="primary" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ t }}</button>
+  {% endfor %}<span class="muted small">Applies to every new serial scanned. iPads skip the Lenovo lookup.</span>
+</form>
+<p class="muted" style="margin-top: 8px; max-width: 720px">Scan a serial (the scanner presses Enter). New devices are added at once with the status above,
+  so the number shown is final: write it on the label. Lenovo details are filled in later from
+  <a href="/imports/pending">Pending lookups</a> ({{ pending }} pending).</p>
+{% if error == "none" %}<div class="error" role="alert">No serial number found in the scan. Try again.</div>
+{% elif error == "many" %}<div class="error" role="alert">More than one serial in one scan. Scan one device at a time.</div>{% endif %}
+{% if device %}
+<div class="scan-result {{ 'new' if new else 'existing' }}" role="status">
+  <div class="number">#{{ device.internal_number }}</div>
+  <div class="meta"><strong>{{ device.serial }}</strong> · {% if new %}added ({{ device.status }}){% elif result == "moved" %}already in the inventory, now set to {{ status_pill(device.status) }}{% elif result == "same" %}already in the inventory, already {{ device.status }}{% elif result == "blocked" %}already in the inventory ({{ device.status }}): <strong>not changed</strong>, it cannot be set to Deployed{% else %}already in the inventory ({{ device.status }}){% endif %}
+  {% if device.model %} · {{ device.model }}{% endif %} · <a href="/devices/{{ device.id }}">open</a></div>
+</div>
+{% endif %}
+{% if recent %}
+<h2>Recent scans</h2>
+<table>
+<thead><tr><th class="num">Number</th><th>Serial</th><th>Model</th><th>Added</th></tr></thead>
+<tbody>
+{% for at, d in recent %}
+<tr><td class="num"><strong>{{ d.internal_number }}</strong></td><td><a href="/devices/{{ d.id }}">{{ d.serial }}</a></td><td>{{ d.model or "" }}</td>
+  <td class="nowrap">{{ at.strftime("%Y-%m-%d %H:%M") }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+{% endblock %}

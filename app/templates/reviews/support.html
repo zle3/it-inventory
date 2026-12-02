@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import warranty_pill %}
+{% block title %}Lenovo support · {{ device.serial }}{% endblock %}
+{% block content %}
+<h1>Lenovo support call sheet</h1>
+<p class="muted no-print"><a href="/reviews/{{ review.id }}">Back to review</a> · print this page (Ctrl+P) for the call.</p>
+<table class="kv">
+<tr><th>Serial number</th><td>{{ device.serial }}</td></tr>
+<tr><th>Product</th><td>{{ device.manufacturer or "" }} {{ device.model or "" }}</td></tr>
+<tr><th>Warranty</th><td>{% if device.warranty_end %}{{ warranty_pill(device.warranty_end) }}{% else %}{{ warranty }}{% endif %}{% if device.warranty_start %} (started {{ device.warranty_start }}){% endif %}</td></tr>
+<tr><th>Lenovo Diagnostics Result Code</th><td>{{ review.diag_result_code or "(not recorded)" }}</td></tr>
+<tr><th>Final Result Code</th><td>{{ review.diag_final_code or "(not recorded)" }}</td></tr>
+<tr><th>BIOS version</th><td>{{ review.bios_version or "(not recorded)" }}</td></tr>
+<tr><th>Battery health</th><td>{{ review.battery_health or "(not recorded)" }}</td></tr>
+<tr><th>Lenovo case number</th><td>{{ review.lenovo_case or "" }}</td></tr>
+<tr><th>Review</th><td>#{{ review.id }}, {{ review.started_at.strftime("%Y-%m-%d") }}{% if review.completed_at %}, completed {{ review.completed_at.strftime("%Y-%m-%d") }}{% else %}, in progress{% endif %}</td></tr>
+</table>
+
+<h2>Problems ({{ failed|length }})</h2>
+{% for item in failed %}
+{% set res = results.get(item.key) or {} %}
+{% set area = trouble.get(item.area) %}
+<h3>{{ item.label }}</h3>
+{% if res.get("note") %}<p>Observed: {{ res.note }}</p>{% endif %}
+{% if area %}
+<p>Troubleshooting already done ({{ area.title }}):</p>
+<ul>
+{% for step in area.steps %}<li>{% if loop.index0 in res.get("done", []) %}Done{% else %}<strong>Not done</strong>{% endif %}: {{ step }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% else %}<p class="muted">No failed items.</p>{% endfor %}
+
+{% if review.notes %}<h2>Notes</h2><p>{{ review.notes }}</p>{% endif %}
+
+{% if service %}
+<h2>{{ service.title }}</h2>
+<ol>{% for step in service.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+<p class="muted">Source: {% for s in service.sources %}{{ s }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
+{% endblock %}

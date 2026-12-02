@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Add devices: Import · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<h1>Add devices</h1>
+{% set tab = "import" %}{% include "imports/_tabs.html" %}
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+{% if not lookup_enabled %}<div class="warn">Lenovo lookups are switched off (LENOVO_LOOKUP=0). Devices are imported and their lookups stay pending.</div>{% endif %}
+
+<section class="card">
+<h2>1. Serial numbers</h2>
+<p class="muted">Paste or scan serial numbers: one per line, or separated by commas, tabs or spaces.
+Lenovo label barcodes ("S" + serial, 1S + machine type + serial) are recognised. New serials are created with the status chosen below and looked up at Lenovo, which sets Laptop or Desktop
+(category "Workstation" until then); existing serials are not changed.</p>
+<form method="post" action="/imports/serials">
+  <textarea name="serials" rows="10" cols="60" autofocus aria-label="Serial numbers"
+    style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"></textarea>
+  <p style="margin: 12px 0"><label>Status for new devices <select name="new_status">
+    {% for s in new_statuses %}<option{% if s == new_status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></p>
+  <p style="margin: 12px 0"><label><input type="checkbox" name="refresh_existing" value="1"> Also refresh existing devices from Lenovo</label></p>
+  <button type="submit" class="primary">Import serials</button>
+</form>
+</section>
+
+<section class="card">
+<h2>2. CSV file</h2>
+<p class="muted">First row = column names, matching device fields (case does not matter, spaces become underscores).
+A <code>serial</code> column is required. Rows are matched by serial: existing devices are updated, others created.
+Empty cells leave a field unchanged. Dates as YYYY-MM-DD or M/D/YYYY. Fields set by hand are never overwritten.
+<a href="/imports/template.csv">Download template</a> (more in <a href="/templates">Templates</a>).</p>
+<p class="muted small">Columns: {{ fields | join(", ") }}</p>
+<form method="post" action="/imports/csv" enctype="multipart/form-data" class="filters">
+  <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV file">
+  <label class="check"><input type="checkbox" name="lookup" value="1"> Look up Lenovo serials after import</label>
+  <button type="submit" class="primary">Import CSV</button>
+</form>
+</section>
+
+<p class="muted">{{ pending }} pending Lenovo lookup(s): <a href="/imports/pending">see the Pending lookups tab</a>.</p>
+</div>
+{% endblock %}

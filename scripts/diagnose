@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Owner-only: print a report that is safe to share with a developer or an AI assistant.
+#   sudo scripts/diagnose > diagnose.txt
+# Contains versions, container states, backup status, row COUNTS and scrubbed app logs.
+# Never prints device or person records. (scripts/diagnose --scrub filters stdin; used for the logs.)
+set -uo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+APP_SERVICE=${APP_SERVICE:-app}
+DB_SERVICE=${DB_SERVICE:-db}
+HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:8080/health}
+
+# Remove email addresses and everything after "?" in URLs (query strings can carry search terms).
+scrub() {
+  sed -E \
+    -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email removed]/g' \
+    -e 's/\?[^[:space:]"'"'"']*/?[removed]/g'
+}
+if [ "${1:-}" = "--scrub" ]; then scrub; exit 0; fi
+
+cd "$REPO" || exit 1
+git() { command git -c safe.directory="$REPO" "$@"; }
+psql_q() { docker compose exec -T "$DB_SERVICE" sh -c 'psql -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' 2>/dev/null; }
+section() { echo; echo "== $* =="; }
+
+echo "IT Inventory diagnose report - $(date -Is)"
+echo "SAFE TO SHARE: versions, states, counts and scrubbed logs only. No device or person records,"
+echo "emails or URL query strings. Do NOT share .env or anything from ./backups instead of this."
+
+section "Version"
+echo "code on disk:  $(git describe --always --dirty 2>/dev/null || echo unknown) (branch $(git rev-parse --abbrev-ref HEAD 2>/dev/null))"
+echo "health:        $(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null || echo 'NOT RESPONDING')"
+echo "schema in db:  $(echo 'SELECT version_num FROM alembic_version;' | psql_q || echo unknown)"
+echo "newest migration in code: $(ls migrations/versions/*.py 2>/dev/null | xargs -r -n1 basename | sort | tail -1)"
+echo "previous image for rollback: $(docker image inspect --format '{{.Created}}' inventory-app:previous 2>/dev/null || echo none)"
+
+section "Containers"
+docker compose ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Status}}\t{{.Image}}' 2>&1 | scrub
+
+section "Backups"
+echo "last backup.log line: $(tail -n1 backups/backup.log 2>/dev/null | scrub || echo none)"
+NEWEST=$(ls -1t backups/*.gz 2>/dev/null | head -1)
+if [ -n "$NEWEST" ]; then
+  AGE_H=$(( ($(date +%s) - $(date -r "$NEWEST" +%s)) / 3600 ))
+  echo "newest backup: $(basename "$NEWEST"), $(du -h "$NEWEST" | cut -f1), ${AGE_H} h old"
+  [ "$AGE_H" -lt 26 ] || echo "WARNING: newest backup is older than a day; daily backups are not running"
+  echo "backup files: $(ls -1 backups/*.gz | wc -l)"
+else
+  echo "WARNING: no backup files in ./backups"
+fi
+echo "last update.log lines:"; tail -n5 backups/update.log 2>/dev/null | scrub | sed 's/^/  /'
+
+section "Row counts"
+TABLES=$(echo "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY 1;" | psql_q)
+if [ -z "$TABLES" ]; then
+  echo "database not reachable"
+else
+  for t in $TABLES; do
+    case "$t" in *[!a-z0-9_]*) continue ;; esac
+    printf '%-20s %s\n' "$t" "$(echo "SELECT count(*) FROM \"$t\";" | psql_q)"
+  done
+fi
+
+section "App log (last 200 lines, scrubbed)"
+docker compose logs --no-color --tail 200 "$APP_SERVICE" 2>&1 | scrub

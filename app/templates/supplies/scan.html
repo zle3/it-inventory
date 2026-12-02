@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Scan barcode · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/supplies">‹ Supplies</a>
+<h1>{% if upc %}Unknown barcode <code>{{ upc }}</code>{% else %}Scan barcode{% endif %}</h1>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form method="get" action="/supplies/scan" class="filters card" role="search" aria-label="Scan a barcode">
+  <label>Scan barcode<input name="upc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" size="22" title="UPC, EAN, Amazon FNSKU or part-number barcode" value="{{ raw }}"{% if not upc %} autofocus{% endif %} placeholder="Scan or type a barcode, then Enter"></label>
+  <button type="submit">Find</button>
+</form>
+{% if upc %}
+<p>No supply item has this barcode yet.</p>
+<section class="card" aria-labelledby="attach-h">
+<h2 id="attach-h">Attach it to an existing item</h2>
+<form method="get" action="/supplies/scan" class="filters">
+  <input type="hidden" name="upc" value="{{ upc }}">
+  <label>Search items<input type="search" name="q" value="{{ q }}" autofocus placeholder="Name, product, part number…"></label>
+  <button type="submit">Search</button>{% if q %} <a href="/supplies/scan?upc={{ upc|urlencode }}">Clear</a>{% endif %}
+</form>
+{% if items %}
+<form method="post" action="/supplies/scan/attach" class="filters">
+  <input type="hidden" name="upc" value="{{ upc }}">
+  <label>Item<select name="item" required>
+    {% for it in items %}<option value="{{ it.id }}">{{ it.category }} · {{ it.name }}{% if it.product_name %} ({{ it.product_name }}){% endif %}</option>{% endfor %}
+  </select></label>
+  <label>Label<input name="label" maxlength="120" size="14"></label>
+  <label>On hand<input type="number" name="quantity" min="0" step="1" size="5" value="0"></label>
+  <button type="submit" class="primary">Attach barcode</button>
+  {% if items|length >= limit %}<small class="muted">First {{ limit }} shown: search to narrow.</small>{% endif %}
+</form>
+{% else %}<p class="muted">No active items match.</p>{% endif %}
+</section>
+<section class="card" aria-labelledby="new-h">
+<h2 id="new-h">Or create a new item</h2>
+<p><a class="button primary" href="/supplies/new?upc={{ upc|urlencode }}">New item with barcode {{ upc }}</a></p>
+</section>
+{% endif %}
+</div>
+{% endblock %}

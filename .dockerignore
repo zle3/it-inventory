@@ -1,0 +1,21 @@
+# Never send secrets, data, backups or dev artefacts into the build context.
+.git
+.gitignore
+.env
+.env.*
+backups/
+data/
+*.db
+*.sqlite
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+requirements-dev.txt
+docker-compose.yml
+Dockerfile
+.dockerignore
+.claude/
+dist/

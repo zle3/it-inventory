@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Local merge + build queue. One branch at a time: rebase onto main, test, fast-forward main, build check.
+#   scripts/mq submit      run from an agent worktree; submits that worktree's branch
+#   scripts/mq log         show the queue log
+# After a merge it runs scripts/package (portable .7z in dist/); a packaging failure is reported, the merge stays.
+# A lock (flock) makes concurrent submits wait their turn, so main never moves under a running check.
+set -euo pipefail
+MAIN=$(git rev-parse --path-format=absolute --git-common-dir | xargs dirname)
+LOCK="$MAIN/.git/mq.lock"; LOG="$MAIN/.git/mq.log"
+PY="$MAIN/.venv/bin/python"
+say() { echo "$(date -Is) $*" | tee -a "$LOG"; }
+
+case "${1:-}" in
+  log) cat "$LOG" 2>/dev/null; exit 0 ;;
+  submit) ;;
+  *) echo "usage: scripts/mq submit|log"; exit 64 ;;
+esac
+
+BR=$(git rev-parse --abbrev-ref HEAD)
+[ "$BR" != main ] || { echo "submit from a feature worktree, not main"; exit 64; }
+[ -z "$(git status --porcelain)" ] || { echo "commit your changes first"; exit 65; }
+
+exec 9>"$LOCK"
+echo "waiting for queue..."; flock 9
+say "START $BR"
+if ! git rebase -q main; then
+  git rebase --abort; say "REJECT $BR: rebase conflict with main"
+  echo "Rebase conflict. Run: git rebase main, fix conflicts, commit, then submit again."; exit 2
+fi
+if ! "$PY" -m pytest -q -p no:cacheprovider > /tmp/mq-$$.log 2>&1; then
+  tail -40 /tmp/mq-$$.log; say "REJECT $BR: tests failed"; exit 3
+fi
+# Build check: the app must import and every module must compile.
+if ! (cd "$(git rev-parse --show-toplevel)" && "$PY" -m compileall -q app >/dev/null && DATABASE_URL=sqlite:// "$PY" -c "import app.main"); then
+  say "REJECT $BR: build check failed"; exit 4
+fi
+git -C "$MAIN" merge -q --ff-only "$BR"
+say "MERGED $BR -> main $(git -C "$MAIN" rev-parse --short HEAD) ($(grep -oE '[0-9]+ passed' /tmp/mq-$$.log))"
+rm -f /tmp/mq-$$.log
+# Portable package of the new main (dist/it-inventory-<date>-<sha>.7z). A failure here never undoes the merge.
+if PKG=$("$MAIN/scripts/package" main 2>&1); then
+  say "PACKAGED ${PKG##*package: OK: }"
+else
+  echo "$PKG" | tail -20
+  say "REJECT-PACKAGE $BR: merged, but no portable package was written (see above; fix, then run scripts/package)"
+fi

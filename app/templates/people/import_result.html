@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}People import · IT Inventory{% endblock %}
+{% block content %}
+<h1>People import</h1>
+<div class="flash" role="status">Added {{ created }} person(s). Skipped {{ skipped }} duplicate(s).</div>
+{% if errors %}
+<div class="error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+<p><a href="/people">Back to people</a></p>
+{% endblock %}

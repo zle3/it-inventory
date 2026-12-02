@@ -1,0 +1,25 @@
+[
+ {
+  "Id": "LAPTOPS-AND-NETBOOKS/LENOVO-V-SERIES-LAPTOPS/LENOVO-V15-G4-IRU/83CC/83CCA06WIN/PF0FAKE4",
+  "Guid": "",
+  "Brand": "IPG",
+  "Name": "Lenovo V15 G4 IRU - Type 83CC",
+  "Serial": "PF0FAKE4",
+  "Type": "Product.Serial",
+  "ParentID": [
+   "F1FCD46C-A3B9-3639-BFEB-E331362206E2",
+   "C2C1C431-5382-4A1C-A015-CC55FF91C0FB",
+   "F4B81030-38CC-4869-B5D7-855A448EDF39",
+   "C3D477F6-1E0D-4D7D-B806-3F996D41DE89",
+   "4F17B2FC-75C9-454A-836E-BE95E4F89B1A"
+  ],
+  "Image": "https://download.lenovo.com/images/ProdImageLaptops/lenovo_v14_15_g4.jpg",
+  "Popularity": "",
+  "IsChina": 0,
+  "IsSupported": true,
+  "IsSolutionParent": false,
+  "ProductBrand": "",
+  "Manufacturer": "",
+  "MvsInfo": null
+ }
+]

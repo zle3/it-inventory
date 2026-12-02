@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Add devices: Pending lookups · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<h1>Add devices</h1>
+{% set tab = "pending" %}{% include "imports/_tabs.html" %}
+{% if not lookup_enabled %}<div class="warn">Lenovo lookups are switched off (LENOVO_LOOKUP=0). Lookups are skipped and stay pending.</div>{% endif %}
+{% if summary %}<div class="flash" role="status">{{ summary }}</div>{% endif %}
+<section class="card">
+<h2>Pending Lenovo lookups</h2>
+<p>{{ pending }} device(s) with a failed or missing Lenovo lookup.</p>
+<form method="post" action="/imports/lookup-pending">
+  <button type="submit" class="primary"{% if not pending %} disabled{% endif %}>Look up pending</button>
+</form>
+{% if devices %}
+<table>
+<thead><tr><th>Serial</th><th>Model</th><th>Last lookup error</th></tr></thead>
+<tbody>
+{% for d in devices %}
+<tr><td><a href="/devices/{{ d.id }}">{{ d.serial }}</a></td><td>{{ d.model or "" }}</td><td>{{ d.lookup_error or "not looked up yet" }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</section>
+</div>
+{% endblock %}

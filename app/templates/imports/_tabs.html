@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Add devices" style="display:flex;gap:8px;margin-bottom:12px">
+  <a class="button{% if tab == 'scan' %} primary{% endif %}" href="/scan"{% if tab == 'scan' %} aria-current="page"{% endif %}>Scan</a>
+  <a class="button{% if tab == 'import' %} primary{% endif %}" href="/imports"{% if tab == 'import' %} aria-current="page"{% endif %}>Paste or CSV import</a>
+  <a class="button{% if tab == 'pending' %} primary{% endif %}" href="/imports/pending"{% if tab == 'pending' %} aria-current="page"{% endif %}>Pending lookups{% if pending %} <span class="pill p-orange" aria-label="{{ pending }} pending">{{ pending }}</span>{% endif %}</a>
+</nav>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Person · IT Inventory{% endblock %}
+{% block content %}
+{% from "_macros.html" import status_pill %}
+<div class="stack">
+<a class="crumb" href="/people">&lsaquo; People</a>
+<h1>{{ person.name }}{% if not person.active %} <span class="muted">(inactive)</span>{% endif %}</h1>
+{% if message %}<div class="flash" role="status">{{ message }}</div>{% endif %}
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+{% if warn_inactive %}<div class="warn">This person is inactive but still has {{ devices|length }} device(s) assigned. Unassign or reassign them.</div>{% endif %}
+
+<section class="card">
+<h2>Details</h2>
+<form method="post" action="/people/{{ person.id }}">
+  {% include "people/_fields.html" %}
+  <button type="submit" class="primary">Save changes</button>
+</form>
+</section>
+
+<form method="post" action="/people/{{ person.id }}/active">
+  {% if person.active %}
+    <input type="hidden" name="active" value="0">
+    <button type="submit">Mark inactive</button>
+    {% if devices %}<span class="muted">Warning: {{ devices|length }} device(s) still assigned.</span>{% endif %}
+  {% else %}
+    <input type="hidden" name="active" value="1">
+    <button type="submit">Mark active</button>
+  {% endif %}
+</form>
+
+<h2>Assigned devices</h2>
+<table>
+  <thead><tr><th>Serial</th><th>Category</th><th>Model</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for d in devices %}
+    <tr>
+      <td><a href="/devices/{{ d.id }}">{{ d.serial }}</a></td>
+      <td>{{ d.category }}</td>
+      <td>{{ d.model or "" }}</td>
+      <td>{{ status_pill(d.status) }}</td>
+      <td><form class="inline" method="post" action="/devices/{{ d.id }}/assign">
+        <input type="hidden" name="person_id" value=""><button type="submit">Unassign</button></form></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="empty">No devices assigned.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Assign device by serial</h2>
+<form method="post" action="/people/{{ person.id }}/assign-serial" class="filters">
+  <input name="serial" placeholder="Serial number" required>
+  <button type="submit" class="primary">Assign</button>
+</form>
+</div>
+{% endblock %}

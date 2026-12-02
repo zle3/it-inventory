@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Purchasing · IT Inventory{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Purchasing</h1>
+  <div class="actions">
+    <a class="button" href="/purchasing/import">Import from paste</a>
+    <a class="button primary" href="/purchasing/new">Add item</a>
+  </div>
+  <p class="sub">Tick items, Copy for email, then Mark ordered. With nothing ticked, Copy for email copies every row shown.</p>
+</div>
+{% if saved %}<div class="flash" role="status">Saved.</div>{% endif %}
+{% if ordered %}<div class="flash" role="status">Marked {{ ordered }} item(s) as ordered.</div>{% endif %}
+{% if imported or updated or skipped or bad %}<div class="flash" role="status">Import: {{ imported or 0 }} added, {{ updated or 0 }} updated, {{ skipped or 0 }} skipped as duplicates, {{ bad or 0 }} invalid row(s) not imported.</div>{% endif %}
+
+<form method="get" action="/purchasing" class="filters card" role="search">
+  <label>Search<input type="search" name="q" value="{{ flt.q }}" placeholder="Item, purpose, vendor, link…"></label>
+  <label>Show<select name="show"><option value="">Active items</option>
+    <option value="archived"{% if flt.show == "archived" %} selected{% endif %}>Archived items</option>
+    <option value="all"{% if flt.show == "all" %} selected{% endif %}>All items</option></select></label>
+  <button type="submit" class="primary">Filter</button> <a href="/purchasing">Clear</a>
+</form>
+
+<form method="post" action="/purchasing/mark-ordered" id="bulk">
+<input type="hidden" name="back" value="{{ current_url }}">
+<div class="toolbar">
+  <span><span class="count">{{ items|length }}</span> item(s)</span>
+  <button type="button" class="copybtn primary" data-purchasing-copy><span class="cb-live" aria-live="polite">Copy for email</span><span class="cb-ghost" aria-hidden="true">Copy for email</span><span class="cb-ghost" aria-hidden="true">Copy failed</span></button>
+  <button type="submit">Mark ordered</button>
+  <span class="muted" id="selcount" aria-live="polite"></span>
+  <span class="spacer"></span>
+  <span class="muted">Shift-click a box to tick or untick a range.</span>
+</div>
+<table class="supplies purchasing">
+<thead><tr>
+  <th><span hidden>Select</span></th><th>Item</th><th class="num">Qty</th><th>Purpose</th><th>Vendor</th><th>Link</th><th>Last ordered</th><th></th>
+</tr></thead>
+<tbody>
+{% for it in items %}
+<tr id="item-{{ it.id }}" data-name="{{ it.name }}" data-qty="{{ it.quantity }}" data-purpose="{{ it.purpose or '' }}" data-link="{{ it.link or '' }}">
+  <td><input type="checkbox" name="ids" value="{{ it.id }}" aria-label="Select {{ it.name }}"></td>
+  <td><a href="/purchasing/{{ it.id }}/edit">{{ it.name }}</a>{% if it.archived %} <span class="tag">archived</span>{% endif %}</td>
+  <td class="num nowrap"><span class="qty">
+    <button type="submit" formaction="/purchasing/{{ it.id }}/qty" name="delta" value="-1"{% if it.quantity <= 1 %} disabled{% endif %}
+      aria-label="One less {{ it.name }}" title="One less">−</button>
+    <span class="n">{{ it.quantity }}</span>
+    <button type="submit" formaction="/purchasing/{{ it.id }}/qty" name="delta" value="1"
+      aria-label="One more {{ it.name }}" title="One more">+</button></span></td>
+  <td>{{ it.purpose or "" }}</td>
+  <td>{{ it.vendor or "" }}</td>
+  <td>{% if it.link %}<a href="{{ it.link }}" target="_blank" rel="noopener noreferrer">Open<span class="visually-hidden"> {{ it.name }} link</span></a>{% endif %}</td>
+  <td class="nowrap">{{ it.last_ordered_at.strftime("%Y-%m-%d") if it.last_ordered_at else "" }}</td>
+  <td class="nowrap">
+    <button type="submit" class="link" formaction="/purchasing/{{ it.id }}/archive" name="archived" value="{{ 'no' if it.archived else 'yes' }}">{{ "Restore" if it.archived else "Archive" }}</button></td>
+</tr>
+{% else %}
+<tr><td colspan="8" class="empty">No items. <a href="/purchasing/new">Add one</a> or <a href="/purchasing/import">import a pasted list</a>.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</form>
+<style>.copybtn { display: inline-grid; justify-items: center; } .copybtn > span { grid-area: 1 / 1; } .copybtn > .cb-ghost { visibility: hidden; height: 0; overflow: hidden; }
+table.purchasing td:nth-child(2) { max-width: 36ch; overflow-wrap: anywhere; }</style>
+<script src="/static/select.js"></script>
+<script src="/static/purchasing.js"></script>
+{% endblock %}

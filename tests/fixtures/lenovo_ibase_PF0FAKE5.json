@@ -1,0 +1,97 @@
+{
+ "code": 0,
+ "costMillis": 984,
+ "requestId": "FAKE00000005",
+ "responseHost": "eservice-upsell-fake",
+ "msg": {
+  "desc": "Success",
+  "value": null
+ },
+ "data": {
+  "machineInfo": {
+   "buildDate": "2025-05-19",
+   "model": "0012US",
+   "product": "83KS0012US",
+   "productName": "IdeaPad 5 2-in-1 16IAL10 - Type 83KS",
+   "serial": "PF0FAKE5",
+   "status": "PW",
+   "type": "83KS",
+   "imei": "",
+   "popDate": "2025-07-28",
+   "swapImei": "",
+   "shipToCountry": "",
+   "shipDate": "2025-07-24",
+   "brand": "IPG",
+   "series": "5-SERIES",
+   "subSeries": "IDEAPAD-5-2-IN-1-16IAL10",
+   "group": "LAPTOPS-AND-NETBOOKS",
+   "productImage": "https://download.lenovo.com/images/ProdImageLaptops/yoga_slim_pro_7_14.png",
+   "baseStartDate": "2025-07-28",
+   "eosDate": "2031-04-11",
+   "maxDuration": 48,
+   "tier": "Idea NB Mainstream",
+   "fullId": "LAPTOPS-AND-NETBOOKS/5-SERIES/IDEAPAD-5-2-IN-1-16IAL10/83KS/83KS0012US/PF0FAKE5",
+   "specification": "<table class='ModelSpecification'><tr><td>Processor</td><td>1x Intel® Core™ Ultra 7 255U Processor(Core™ Ultra 7 255U)</td></tr><tr><td>Memory</td><td>1x 16GB LPD5X-8000</td></tr><tr><td>Operating System</td><td>Windows 11 Famille 64(EN:English)</td></tr><tr><td>Hard Drive</td><td>1x 1 TB SSD PCIe</td></tr><tr><td>Wireless Network</td><td>1x Wi-Fi 6 2x2 AX<br>Bluetooth® 5.3</td></tr><tr><td>Ports</td><td>1x 1 x Novo Button<br>Micro SD Card Reader<br>2 in 1 Audio Combo jack<br>2 USB 3.2 Gen 2 (Type C)<br>2 x USB-A 3.2 Gen 1 (5Gbps)</td></tr><tr><td>Camera</td><td>1x 1080P FHD IR Hybrid with Dual Microphone and Privacy Shutter</td></tr><tr><td>Graphics</td><td>1x Intel® Graphics</td></tr><tr><td>Monitor</td><td>16\" WUXGA</td></tr><tr><td>Form Factor</td><td>Ultraslim Notebook</td></tr><tr><td>Included Warranty</td><td>1CourierCarryin</td></tr></table>",
+   "tablet": false
+  },
+  "baseWarranties": [
+   {
+    "sdf": "1EZ",
+    "type": "BASE",
+    "category": "MACHINE",
+    "deliveryType": "DEPOT",
+    "lastDeliveryType": "DEPOT",
+    "deliveryTypeList": [
+     "DEPOT"
+    ],
+    "deliveryTypeName": "Depot Support",
+    "duration": 12,
+    "name": "1Y Depot",
+    "description": "This product has a one year limited warranty and is entitled to depot/Carry-in repair service. Customers may call their local service center for more information. Dealers may provide carry-in repair for this product.",
+    "startDate": "2025-07-28",
+    "endDate": "2026-07-27",
+    "level": "GOOD",
+    "image": "https://download.lenovo.com/Images/Warranties/depot.png",
+    "remainingDays": 0,
+    "remainingMonths": 0,
+    "plusBundleSubItem": false
+   }
+  ],
+  "upgradeWarranties": [],
+  "contractWarranties": [],
+  "configurationServices": [],
+  "currentWarranty": {
+   "sdf": "1EZ",
+   "type": "BASE",
+   "category": "MACHINE",
+   "deliveryType": "DEPOT",
+   "lastDeliveryType": "DEPOT",
+   "deliveryTypeList": [
+    "DEPOT"
+   ],
+   "deliveryTypeName": "Depot Support",
+   "duration": 12,
+   "name": "1Y Depot",
+   "description": "This product has a one year limited warranty and is entitled to depot/Carry-in repair service. Customers may call their local service center for more information. Dealers may provide carry-in repair for this product.",
+   "startDate": "2025-07-28",
+   "endDate": "2026-07-27",
+   "level": "GOOD",
+   "image": "https://download.lenovo.com/Images/Warranties/depot.png",
+   "remainingDays": 0,
+   "remainingMonths": 0,
+   "plusBundleSubItem": false
+  },
+  "hasActiveContract": false,
+  "regularEndDate": null,
+  "hasSpecialWarranty": false,
+  "regularDeliveryType": null,
+  "warrantyRegistered": null,
+  "oow": true,
+  "premierSupport": false,
+  "specialSupport": "",
+  "currentSpecialSupport": "",
+  "activeDeliveryTypeList": [],
+  "warrantyStatus": "Out of warranty",
+  "systemTime": "2026-11-02T22:03:52.282867441Z"
+ }
+}

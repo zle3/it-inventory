@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Account - IT Inventory{% endblock %}
+{% block content %}
+<div class="stack" style="max-width: 480px">
+<h1>Account</h1>
+<p>Logged in as <strong>{{ user }}</strong>.</p>
+{% if message %}<div class="flash" role="status">{{ message }}</div>{% endif %}
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="/account/password" class="card filters" style="flex-direction: column; align-items: stretch">
+  <h2>Change password</h2>
+  <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
+  <label>New password (at least 12 characters)<input type="password" name="new_password" required minlength="12" autocomplete="new-password"></label>
+  <label>New password again<input type="password" name="new_password2" required minlength="12" autocomplete="new-password"></label>
+  <div><button type="submit" class="primary">Change password</button></div>
+</form>
+</div>
+{% endblock %}

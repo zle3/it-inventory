@@ -1,0 +1,11 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Log in - IT Inventory{% endblock %}
+{% block content %}
+<h1>Log in</h1>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="/login">
+  <label>Username <input name="username" autofocus required maxlength="80" autocomplete="username"></label>
+  <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+  <button type="submit" class="primary">Log in</button>
+</form>
+{% endblock %}

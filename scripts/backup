@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# On-demand database backup. Run with sudo from the repository:  sudo scripts/backup
+# Writes backups/inventory-YYYYmmdd-HHMM.sql.gz (mode 600) using the same script as the daily
+# backup service, and prints the path of the new file on the last line.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo: sudo scripts/backup" >&2; exit 1; }
+[ -f .env ] || { echo ".env missing: run sudo scripts/init-env first" >&2; exit 1; }
+
+umask 077
+mkdir -p backups
+chown root:root backups
+chmod 700 backups
+
+if [ -n "$(docker compose ps --status running -q backup 2>/dev/null)" ]; then
+    out=$(docker compose exec -T backup /bin/sh /backup-loop.sh --once)
+else
+    # Backup service not running: start a one-off container (starts db if needed).
+    out=$(docker compose run --rm -T backup --once)
+fi
+file="backups/$(basename "$(printf '%s\n' "$out" | tail -n 1)")"
+[ -s "$file" ] || { echo "backup failed (see backups/backup.log)" >&2; exit 1; }
+echo "backup written: $file ($(stat -c %s "$file") bytes)"
+echo "$file"

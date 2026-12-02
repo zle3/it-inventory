@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}People · IT Inventory{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>People</h1>
+  <div class="actions"><a class="button primary" href="/people/new">Add person</a></div>
+</div>
+<form method="post" action="/people/search" class="filters card">
+  <label>Search<input type="search" name="q" value="{{ q }}" placeholder="name, email, id, department"></label>
+  <label class="check"><input type="checkbox" name="inactive" value="1" {% if show_inactive %}checked{% endif %}> Show inactive</label>
+  <button type="submit" class="primary">Search</button>
+  <a href="/people">Clear</a>
+</form>
+<table>
+  <thead><tr><th>Name</th><th>Email</th><th>Employee ID</th><th>Department</th><th>Active</th><th class="num">Devices</th></tr></thead>
+  <tbody>
+  {% for p in people %}
+    <tr>
+      <td><a href="/people/{{ p.id }}">{{ p.name }}</a></td>
+      <td>{{ p.email }}</td>
+      <td>{{ p.employee_id }}</td>
+      <td>{{ p.department }}</td>
+      <td>{% if p.active %}<span class="pill p-green">Yes</span>{% else %}<span class="pill p-gray">No</span>{% endif %}</td>
+      <td class="num">{{ p.devices }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No people found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Import people from CSV</h2>
+<p class="muted">Header: name,email,employee_id,department. Rows whose email or employee id already exists are skipped.</p>
+<form method="post" action="/people/import" enctype="multipart/form-data" class="filters">
+  <input type="file" name="file" accept=".csv,text/csv" required>
+  <button type="submit">Import</button>
+</form>
+{% endblock %}

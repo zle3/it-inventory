@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Add person · IT Inventory{% endblock %}
+{% block content %}
+<h1>Add person</h1>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="/people" class="card" style="max-width: 480px">
+  {% include "people/_fields.html" %}
+  <button type="submit" class="primary">Save</button> <a href="/people">Cancel</a>
+</form>
+{% endblock %}

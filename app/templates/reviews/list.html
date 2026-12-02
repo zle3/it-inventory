@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Reviews · IT Inventory{% endblock %}
+{% block content %}
+<h1>Reviews</h1>
+<h2>Waiting for review ({{ waiting|length }})</h2>
+{% if waiting %}
+<table>
+<thead><tr><th>Serial</th><th>Model</th><th>Location</th><th></th></tr></thead>
+<tbody>
+{% for d in waiting %}
+<tr><td><a href="/devices/{{ d.id }}">{{ d.serial }}</a></td><td>{{ d.model or "" }}</td><td>{{ d.location or "" }}</td>
+  <td><form class="inline" method="post" action="/devices/{{ d.id }}/review"><button type="submit" class="primary">Start review</button></form></td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p class="muted card">No devices with status "Needs review" waiting.</p>{% endif %}
+
+<h2>Reviews</h2>
+<table>
+<thead><tr><th class="num">#</th><th>Serial</th><th>Model</th><th>Started</th><th>Completed</th><th>Failed items</th><th>Lenovo case</th></tr></thead>
+<tbody>
+{% for r in reviews %}
+<tr><td class="num"><a href="/reviews/{{ r.id }}">{{ r.id }}</a></td><td><a href="/devices/{{ r.device_id }}">{{ r.device.serial }}</a></td>
+  <td>{{ r.device.model or "" }}</td><td class="nowrap">{{ r.started_at.strftime("%Y-%m-%d") }}</td>
+  <td class="nowrap">{% if r.completed_at %}{{ r.completed_at.strftime("%Y-%m-%d") }}{% else %}<span class="pill p-orange">in progress</span>{% endif %}</td>
+  <td>{% for i in failed(r.results or {}) %}{{ i.label }}{% if not loop.last %}; {% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
+  <td>{{ r.lenovo_case or "" }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No reviews yet.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% endblock %}

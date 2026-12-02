@@ -1,0 +1,25 @@
+[
+ {
+  "Id": "LAPTOPS-AND-NETBOOKS/THINKPAD-EDGE-LAPTOPS/THINKPAD-E14-GEN-7-TYPE-21T9-21TA/21T9/21T9004EUS/SD0FAKE3",
+  "Guid": "",
+  "Brand": "TPG",
+  "Name": "E14 Gen 7 (Type 21T9, 21TA) Laptops (ThinkPad) - Type 21T9",
+  "Serial": "SD0FAKE3",
+  "Type": "Product.Serial",
+  "ParentID": [
+   "0A7D8935-F860-30B2-8A9C-0F96294235F5",
+   "3B8B00C4-7088-484A-AB54-ED7B20486F32",
+   "8ACDA8FB-473F-42DE-8FC3-8878EFDE7945",
+   "41F193A0-0AD8-493A-B5DC-D1D6343ACE90",
+   "4F17B2FC-75C9-454A-836E-BE95E4F89B1A"
+  ],
+  "Image": "https://download.lenovo.com/images/ProdImageLaptops/tp_e14_gen7.jpg",
+  "Popularity": "",
+  "IsChina": 0,
+  "IsSupported": true,
+  "IsSolutionParent": false,
+  "ProductBrand": "",
+  "Manufacturer": "",
+  "MvsInfo": null
+ }
+]

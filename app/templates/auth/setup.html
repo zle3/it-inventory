@@ -1,0 +1,14 @@
+{% extends "auth/_layout.html" %}
+{% block title %}First-run setup - IT Inventory{% endblock %}
+{% block content %}
+<h1>Create the admin account</h1>
+<p class="muted">This runs once. The password also protects the key that encrypts personal data:
+if it is lost, people data cannot be read again.</p>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="/setup">
+  <label>Username <input name="username" value="{{ username }}" required maxlength="80" autocomplete="username"></label>
+  <label>Password (at least 12 characters) <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+  <label>Password again <input type="password" name="password2" required minlength="12" autocomplete="new-password"></label>
+  <button type="submit" class="primary">Create account</button>
+</form>
+{% endblock %}

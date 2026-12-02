@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% macro runs(rs) -%}
+{%- for text, url in rs -%}{%- if url -%}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ text }}</a>{%- else -%}{{ text }}{%- endif -%}{%- endfor -%}
+{%- endmacro %}
+{% macro table(header, rows, cls="") -%}
+<table class="{{ cls }}">
+{% if header %}<thead><tr>{% for c in header %}<th scope="col">{{ runs(c) }}</th>{% endfor %}</tr></thead>{% endif %}
+<tbody>{% for r in rows %}<tr>{% for c in r %}<td>{{ runs(c) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{%- endmacro %}
+{% block title %}{{ doc.title }} v{{ doc.version }}{% if not final %} (DRAFT){% endif %} · IT Inventory{% endblock %}
+{% block content %}
+{# Printable document. Screen: a sheet in the app theme. Print: Letter, 0.9" margins, Arial, black on white,
+   like the Word version. Inline <style> only (CSP). #}
+<style>
+  .doc { background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: 12px;
+         box-shadow: var(--shadow); max-width: 8.5in; padding: 56px 64px; margin: 0 0 24px;
+         font: 10.5pt/1.4 Arial, "Helvetica Neue", Helvetica, sans-serif; }
+  .doc .doc-title { font-size: 22pt; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .doc h2 { font-size: 14pt; font-weight: 700; letter-spacing: 0; margin: 22px 0 8px; break-after: avoid; }
+  .doc h3 { font-size: 11pt; font-weight: 700; letter-spacing: 0; margin: 16px 0 6px; break-after: avoid; }
+  .doc p { margin: 0 0 8px; }
+  .doc ul { margin: 0 0 8px; }
+  .doc .version { margin-bottom: 4px; }
+  .doc .note { color: var(--muted); }
+  .doc .draft-mark { color: var(--p-red); font-weight: 700; letter-spacing: 0.02em; }
+  .doc table { border-collapse: collapse; border-radius: 0; box-shadow: none; background: transparent; margin: 0 0 12px;
+               font-size: 9.5pt; line-height: 1.3; table-layout: fixed; }
+  .doc th, .doc td { border: 1px solid var(--fg); padding: 2px 6px; vertical-align: top; }
+  .doc thead th { position: static; background: transparent; color: inherit; font-size: inherit; font-weight: 700;
+                  letter-spacing: 0; white-space: normal; border-radius: 0 !important; }
+  .doc tbody tr:hover > td { background: transparent; }
+  .doc td { border-radius: 0 !important; }
+  .doc table.spec td:first-child { width: 25%; }
+  .doc table.items th:nth-child(1) { width: 24%; } .doc table.items th:nth-child(2) { width: 34%; }
+  .doc table.items th:nth-child(3) { width: 28%; }
+  .doc table.items.priced th:nth-child(1) { width: 21%; } .doc table.items.priced th:nth-child(2) { width: 29%; }
+  .doc table.items.priced th:nth-child(3) { width: 25%; } .doc table.items.priced th:nth-child(4) { width: 13%; }
+  .doc table.items.priced th:nth-child(5), .doc table.items.priced td:nth-child(5) { text-align: right; }
+  .doc tr { break-inside: avoid; }
+  .doc-foot { margin-top: 24px; font-size: 8.5pt; color: var(--muted); }
+  @media print {
+    @page { size: letter; margin: 0.9in; }
+    main { padding: 0; }
+    .doc { border: 0; border-radius: 0; box-shadow: none; padding: 0; max-width: none; margin: 0;
+           background: #fff; color: #000; }
+    .doc a { color: #000; text-decoration: underline; }
+    .doc .note, .doc-foot { color: #444; }
+    .doc .draft-mark { color: #000; }
+    .doc th, .doc td { border-color: #000; }
+  }
+  @media (max-width: 640px) { .doc { padding: 24px 16px; } }
+</style>
+<div class="page-head no-print">
+  <a class="crumb" href="/templates/guideline">‹ Purchasing guideline</a>
+  <div class="actions">
+    {% if not final %}<a class="button" href="/templates/guideline/edit">Edit content</a>{% endif %}
+    <a class="button primary" href="{{ docx_url }}">Download .docx</a>
+  </div>
+  <p class="sub">{% if final %}Published final copy, saved {{ release.published_at.strftime("%Y-%m-%d %H:%M") }} by {{ release.published_by }}. It does not change when items change.
+    {% else %}Draft made from the current data. Not stored. Print with your browser (Ctrl+P) or download the .docx.{% endif %}</p>
+</div>
+{% if not final %}<div class="warn no-print" role="status"><strong>DRAFT</strong>: for review only. <a href="/templates/guideline/publish">Publish v{{ doc.version }}</a> to save a final copy.</div>{% endif %}
+
+<article class="doc" aria-label="{{ doc.title }}">
+  {% if not final %}<p class="draft-mark">{{ mark }}</p>{% endif %}
+  <h1 class="doc-title">{{ doc.title }}{% if not final %} (DRAFT){% endif %}</h1>
+  <p class="version">{{ version_line }}</p>
+  {% if doc.change_note %}<p class="note">Changes in this version: {{ doc.change_note }}</p>{% endif %}
+  {% for s in doc.sections %}
+    {% if s.level == 1 %}<h2>{{ s.heading }}</h2>{% else %}<h3>{{ s.heading }}</h3>{% endif %}
+    {% for b in s.blocks %}
+      {% if b.type == "p" %}<p>{{ runs(b.runs) }}</p>
+      {% elif b.type == "ul" %}<ul>{% for it in b["items"] %}<li>{{ runs(it) }}</li>{% endfor %}</ul>
+      {% else %}{{ table(b.header, b.rows, "" if b.header else "spec") }}{% endif %}
+    {% endfor %}
+    {% if s.price_note %}<p class="note">{{ s.price_note }}</p>{% endif %}
+    {% for g in s.supplies or [] %}
+      <h3>{{ g.category|upper }}</h3>
+      {{ table(g.header, g.rows, "items priced" if g.priced else "items") }}
+    {% endfor %}
+  {% endfor %}
+  <p class="doc-foot">{{ doc.title }}, Version {{ doc.version }}{% if not final %} DRAFT · {{ mark }}{% endif %}</p>
+</article>
+{% endblock %}

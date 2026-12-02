@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Review {{ device.serial }} · IT Inventory{% endblock %}
+{% block content %}
+{% from "_macros.html" import status_pill %}
+<div class="stack">
+<a class="crumb" href="/reviews">‹ Reviews</a>
+<h1>Hardware review: {{ device.serial }}</h1>
+<p>{{ device.manufacturer or "" }} {{ device.model or "" }} · status {{ status_pill(device.status) }} ·
+  <a href="/devices/{{ device.id }}">Device</a> · <a href="/reviews/{{ review.id }}/support">Lenovo support call sheet</a></p>
+{% if request.query_params.get("saved") %}<div class="flash" role="status">Saved.</div>{% endif %}
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+{% set done_review = review.completed_at is not none %}
+{% if done_review %}<div class="flash">Completed {{ review.completed_at.strftime("%Y-%m-%d %H:%M") }} by {{ review.reviewer }}:
+  {{ failed|length }} failed. Read-only.</div>{% endif %}
+<p class="muted">Mark every item Pass, Fail or N/A (N/A = feature not fitted). Save at any time. A failed item shows Lenovo's
+  troubleshooting steps after saving; tick each step once done, so the support call sheet lists what was tried.
+  Do not type people's names into notes.</p>
+
+<form method="post" action="/reviews/{{ review.id }}">
+<fieldset class="plain" {% if done_review %}disabled{% endif %}>
+<table class="kv">
+  <tr><th>Lenovo Diagnostics Result Code</th><td><input name="diag_result_code" maxlength="80" value="{{ review.diag_result_code or '' }}"></td>
+      <th>Final Result Code</th><td><input name="diag_final_code" maxlength="80" value="{{ review.diag_final_code or '' }}"></td></tr>
+  <tr><th>BIOS version</th><td><input name="bios_version" maxlength="80" value="{{ review.bios_version or '' }}"></td>
+      <th>Battery health</th><td><input name="battery_health" maxlength="40" placeholder="e.g. 86%" value="{{ review.battery_health or '' }}"></td></tr>
+  <tr><th>Lenovo case number</th><td colspan="3"><input name="lenovo_case" maxlength="80" value="{{ review.lenovo_case or '' }}"></td></tr>
+</table>
+
+{% for group, items in groups %}
+<h2>{{ group }}</h2>
+<table>
+<thead><tr><th>Check</th><th>Result</th><th>Note</th></tr></thead>
+<tbody>
+{% for item in items %}
+{% set res = results.get(item.key) or {} %}
+<tr>
+  <td><strong>{{ item.label }}</strong>{% if item.optional %} <span class="muted">(if fitted)</span>{% endif %}<br>
+    <span class="muted">{{ item.how }}</span></td>
+  <td style="white-space: nowrap"><span class="seg" role="radiogroup" aria-label="Result for {{ item.label }}">
+    {% for value, text in labels.items() %}
+    <label><input type="radio" name="r_{{ item.key }}" value="{{ value }}"{% if res.get("r") == value %} checked{% endif %}> {{ text }}</label>
+    {% endfor %}
+  </span></td>
+  <td style="width: 30%"><input style="width: 100%" name="n_{{ item.key }}" maxlength="500" value="{{ res.get('note', '') }}" aria-label="Note for {{ item.label }}"></td>
+</tr>
+{% if res.get("r") == "fail" and trouble.get(item.area) %}
+{% set area = trouble[item.area] %}
+<tr><td colspan="3"><div class="trouble">
+  <strong>Lenovo troubleshooting: {{ area.title }}</strong>
+  {% if area.warning %}<div class="warn" style="margin: 8px 0">{{ area.warning }}</div>{% endif %}
+  <ol>
+  {% for step in area.steps %}
+    <li><label><input type="checkbox" name="d_{{ item.key }}" value="{{ loop.index0 }}"{% if loop.index0 in res.get("done", []) %} checked{% endif %}> {{ step }}</label></li>
+  {% endfor %}
+  </ol>
+  <span class="muted">Source: {% for s in area.sources %}{{ s }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+</div></td></tr>
+{% endif %}
+{% endfor %}
+</tbody>
+</table>
+{% endfor %}
+
+<h2>Notes</h2>
+<textarea name="notes" rows="4" cols="80">{{ review.notes or '' }}</textarea>
+<p style="margin-top: 16px">
+  <button type="submit" name="action" value="save">Save</button>
+  <button type="submit" name="action" value="complete" class="primary">Complete review</button>
+  <span class="muted">{{ untested|length }} item(s) not answered yet. Completing sets a "Needs review" device to
+    {% if failed %}"Repair"{% else %}"In stock"{% endif %}.</span>
+</p>
+</fieldset>
+</form>
+</div>
+{% endblock %}

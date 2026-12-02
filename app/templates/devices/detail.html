@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill, warranty_pill %}
+{% macro hval(field, v) -%}
+{%- if v is none -%}<span class="muted">(empty)</span>
+{%- elif field == "assigned_person" and v.startswith("person:") -%}<a href="/people/{{ v[7:] }}">person #{{ v[7:] }}</a>
+{%- else -%}{{ v }}{%- endif -%}
+{%- endmacro %}
+{% macro copy_btn(label, cmd, cls="") -%}
+{#- Width = widest of the three labels: ghost spans stack in one grid cell (visibility:hidden keeps their width). -#}
+<button type="button" {% if cls %}class="{{ cls }} copybtn"{% else %}class="copybtn"{% endif %} data-copy="{{ cmd }}"><span class="cb-live" aria-live="polite">{{ label }}</span><span class="cb-ghost" aria-hidden="true">{{ label }}</span><span class="cb-ghost" aria-hidden="true">Copy failed</span></button>
+{%- endmacro %}
+{% block title %}{{ device.serial }} · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/devices">‹ Devices</a>
+<div class="page-head">
+  <h1>Device {{ device.serial }}</h1>
+  {% if device.internal_number %}<span class="tag">#{{ device.internal_number }}</span>{% endif %}
+  {{ status_pill(device.status) }}
+  <div class="actions">
+    <form class="inline" method="post" action="/devices/{{ device.id }}/review"><button type="submit">Hardware review checklist</button></form>
+    <a class="button primary" href="/devices/{{ device.id }}/edit">Edit</a>
+  </div>
+  <p class="sub">{{ device.manufacturer or "" }} {{ device.model or "" }}{% if device.location %} · {{ device.location }}{% endif %}
+    · <a href="/devices">Back to list</a></p>
+</div>
+{% if saved %}<div class="flash" role="status">Saved.</div>{% endif %}
+<p class="muted">The review checklist opens the unfinished review, or starts a new one. All reviews: <a href="/reviews">Reviews</a>.</p>
+
+
+<div class="grid-2">
+<section class="card">
+<h2>Service and support</h2>
+<ul>
+{% for label, url in support_links %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }} ↗</a></li>{% endfor %}
+{% if last_review %}<li><a href="/reviews/{{ last_review.id }}/support">Lenovo support call sheet</a> (review #{{ last_review.id }}{% if not last_review.completed_at %}, in progress{% endif %})</li>{% endif %}
+{% if not support_links and not last_review %}<li class="muted">No support link for this manufacturer.</li>{% endif %}
+</ul>
+{% if device.manufacturer and "lenovo" in device.manufacturer|lower and not device.vendor_product_id %}
+<p class="muted">Refresh from Lenovo (below) to get the direct link to this device's Lenovo support page.</p>{% endif %}
+</section>
+
+<section class="card" id="person">
+<h2>Assigned person</h2>
+{% if assign_msg %}<div class="{{ assign_msg[0] }}" role="{{ 'alert' if assign_msg[0] == 'error' else 'status' }}">{{ assign_msg[1] }}</div>{% endif %}
+{% if device.assigned_person %}
+<p>Assigned to <a href="/people/{{ device.assigned_person_id }}">{% if is_unlocked() %}{{ device.assigned_person.name_enc | decrypt }}{% else %}person #{{ device.assigned_person_id }}{% endif %}</a></p>
+{% else %}<p class="muted">Not assigned.</p>{% endif %}
+{% if is_unlocked() %}
+<form method="post" action="/devices/{{ device.id }}/assign" class="filters">
+  <label>Person's name
+    <input name="person_name" list="people-names" autocomplete="off" maxlength="200" size="30"
+           value="{{ device.assigned_person.name_enc | decrypt if device.assigned_person else '' }}"
+           aria-describedby="person-hint"></label>
+  <datalist id="people-names">
+    {% for pid, name in people %}<option value="{{ name }}"></option>{% endfor %}
+  </datalist>
+  <button type="submit" class="primary">Assign</button>
+  {% if device.assigned_person %}<button type="submit" name="unassign" value="1">Unassign</button>{% endif %}
+</form>
+<p class="muted" id="person-hint">Type a name or pick one from the suggestions. A name that matches nobody adds a new person. Leave it empty to unassign.</p>
+{% else %}<p class="warn" role="status">Personal data is locked, so the assignment cannot be changed.
+  <a href="/logout">Log in again</a> to unlock it.</p>{% endif %}
+</section>
+</div>
+
+<section class="card">
+<h2 id="comment">Comment and notes</h2>
+<form method="post" action="/devices/{{ device.id }}/comment" class="filters" style="flex-direction: column; align-items: stretch">
+  <label>Comment (shown in the device list)
+    <input name="comment" maxlength="500" size="80" value="{{ device.comment or '' }}"></label>
+  <label>Notes (this page only)
+    <textarea name="notes" rows="5" cols="80">{{ device.notes or '' }}</textarea></label>
+  <p style="margin: 0"><button type="submit" class="primary">Save comment and notes</button> <span class="muted">Do not type people's names here.</span></p>
+</form>
+</section>
+
+<h2>Details</h2>
+<table class="kv">
+{% for f in fields if f not in ("comment", "notes") %}
+<tr>
+  <th>{{ labels[f] }}</th>
+  <td>{% if f == "status" %}{{ status_pill(device[f]) }}{% elif f == "warranty_end" %}{{ warranty_pill(device[f]) }}{% else %}{{ device[f] if device[f] is not none else "" }}{% endif %}</td>
+  <td class="nowrap">{% if f in manual %}<span class="tag">manual</span>
+    <form class="inline" method="post" action="/devices/{{ device.id }}/unlock-field">
+      <input type="hidden" name="field" value="{{ f }}"><button type="submit" class="link">Unlock</button>
+    </form>{% endif %}</td>
+</tr>
+{% endfor %}
+</table>
+
+{% if is_workstation %}
+<section class="card" id="ad">
+<h2>Active Directory</h2>
+{% if ad_commands %}
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+{% for label, cmd in ad_commands %}{% if label == ad_delete_label %}
+<div style="margin-left: 16px">{{ copy_btn(label, cmd, "danger") }}
+<div class="muted" style="font-size: 0.8rem">Deletes computer + BitLocker keys</div></div>
+{% else %}{{ copy_btn(label, cmd) }}{% endif %}{% endfor %}
+</div>
+<p class="muted" style="margin: 8px 0 0">{{ ad_delete_warning }}</p>
+<details style="margin-top: 8px"><summary>Show commands</summary>
+{% for label, cmd in ad_commands %}
+<p><strong>{{ label }}</strong><br><code style="word-break: break-all">{{ cmd }}</code></p>
+{% endfor %}
+</details>
+<style>.copybtn { display: inline-grid; justify-items: center; } .copybtn > span { grid-area: 1 / 1; } .copybtn > .cb-ghost { visibility: hidden; height: 0; overflow: hidden; }</style>
+<script src="/static/copy.js"></script>
+{% else %}<p class="muted">The serial is not a valid computer name (1-15 letters, digits or hyphens, not only digits), so no AD commands are offered.</p>{% endif %}
+</section>
+{% endif %}
+
+<h2>Lookup</h2>
+<table class="kv">
+<tr><th>Source</th><td>{{ device.lookup_source or "" }}</td></tr>
+<tr><th>Looked up at</th><td>{{ device.looked_up_at or "" }}</td></tr>
+<tr><th>Lookup error</th><td>{{ device.lookup_error or "" }}</td></tr>
+</table>
+<form method="post" action="/devices/{{ device.id }}/lookup"><p><button type="submit">Refresh from Lenovo</button></p></form>
+
+<h2>History</h2>
+<table>
+<thead><tr><th>When</th><th>By</th><th>Field</th><th>Old</th><th>New</th></tr></thead>
+<tbody>
+{% for h in history %}
+<tr><td class="nowrap">{{ h.at.strftime("%Y-%m-%d %H:%M") if h.at else "" }}</td><td>{{ h.actor }}</td><td>{{ h.field }}</td>
+  <td>{{ hval(h.field, h.old_value) }}</td><td>{{ hval(h.field, h.new_value) }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No history.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

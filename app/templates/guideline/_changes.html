@@ -1,0 +1,13 @@
+{# What changed in the draft since the last published release (app.guideline.changes). #}
+{% set rows = [("Items added", diff.items_added), ("Items removed", diff.items_removed), ("Items changed", diff.items_changed),
+               ("Prices changed", diff.prices_changed),
+               ("Sections added", diff.sections_added), ("Sections removed", diff.sections_removed),
+               ("Sections changed", diff.sections_changed)] %}
+{% if last %}
+<h3>Changes since v{{ last.version }}</h3>
+{% if rows|selectattr(1)|list %}
+<ul class="changes">
+{% for label, names in rows if names %}<li><strong>{{ label }}:</strong> {{ names|join(", ") }}</li>{% endfor %}
+</ul>
+{% else %}<p class="muted">No changes since v{{ last.version }}.</p>{% endif %}
+{% else %}<p class="muted">Nothing is published yet: this will be the first release made in the app.</p>{% endif %}

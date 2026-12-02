@@ -1,0 +1,122 @@
+{
+ "code": 0,
+ "costMillis": 100,
+ "requestId": "FAKE00000003",
+ "responseHost": "eservice-upsell-fake",
+ "msg": {
+  "desc": "Success",
+  "value": null
+ },
+ "data": {
+  "machineInfo": {
+   "buildDate": "2025-09-13",
+   "model": "004EUS",
+   "product": "21T9004EUS",
+   "productName": "E14 Gen 7 (Type 21T9, 21TA) Laptops (ThinkPad) - Type 21T9",
+   "serial": "SD0FAKE3",
+   "status": "PW",
+   "type": "21T9",
+   "imei": "",
+   "popDate": "2025-12-02",
+   "swapImei": "",
+   "shipToCountry": "",
+   "shipDate": "2025-11-29",
+   "brand": "TPG",
+   "series": "THINKPAD-EDGE-LAPTOPS",
+   "subSeries": "THINKPAD-E14-GEN-7-TYPE-21T9-21TA",
+   "group": "LAPTOPS-AND-NETBOOKS",
+   "productImage": "https://download.lenovo.com/images/ProdImageLaptops/tp_e14_gen7.jpg",
+   "baseStartDate": "2025-12-02",
+   "eosDate": "2030-12-02",
+   "maxDuration": 60,
+   "tier": "TP Entry",
+   "fullId": "LAPTOPS-AND-NETBOOKS/THINKPAD-EDGE-LAPTOPS/THINKPAD-E14-GEN-7-TYPE-21T9-21TA/21T9/21T9004EUS/SD0FAKE3",
+   "specification": "<table class='ModelSpecification'><tr><td>Processor</td><td>1x Intel\u00ae Core\u2122 7 240H Processor(Core\u2122 7 240H)</td></tr><tr><td>Memory</td><td>1x 16 GB DDR5-5600</td></tr><tr><td>Operating System</td><td>Windows 11 Pro(US:United States English,UK:United Kingdom English)</td></tr><tr><td>Hard Drive</td><td>1x 512 GB SSD PCIe</td></tr><tr><td>Wireless Network</td><td>1x Intel\u00ae Wi-Fi 6E AX211 2x2 AX<br>Bluetooth\u00ae 5.3</td></tr><tr><td>Ports</td><td>1x 1 x HDMI 2.1 TMDS<br>1 x USB-A 3.2 Gen 2<br>1 x USB-A 3.2 Gen 1<br>1 x USB-C 3.2 Gen 2<br>1 x Thunderbolt\u2122 4<br>1 x RJ45<br>1 x K-Lock<br>1 x Combo Audio Jack</td></tr><tr><td>Camera</td><td>1x 1080P FHD IR Hybrid with Microphone and Privacy Shutter</td></tr><tr><td>Graphics</td><td>1x Intel\u00ae Graphics</td></tr><tr><td>Monitor</td><td>14\" WUXGA</td></tr><tr><td>Form Factor</td><td>Ultraslim Notebook</td></tr><tr><td>Included Warranty</td><td>1YR Onsite</td></tr></table>",
+   "tablet": false
+  },
+  "baseWarranties": [
+   {
+    "sdf": "1EZ",
+    "type": "BASE",
+    "category": "MACHINE",
+    "deliveryType": "DEPOT",
+    "lastDeliveryType": "DEPOT",
+    "deliveryTypeList": [
+     "DEPOT"
+    ],
+    "deliveryTypeName": "Depot Support",
+    "duration": 12,
+    "name": "1Y Depot",
+    "description": "This product has a one year limited warranty and is entitled to depot/Carry-in repair service. Customers may call their local service center for more information. Dealers may provide carry-in repair for this product.",
+    "startDate": "2025-12-02",
+    "endDate": "2026-12-01",
+    "level": "GOOD",
+    "image": "https://download.lenovo.com/Images/Warranties/depot.png",
+    "remainingDays": 23,
+    "remainingMonths": 1,
+    "plusBundleSubItem": false
+   }
+  ],
+  "upgradeWarranties": [
+   {
+    "sdf": "TP0",
+    "type": "UPGRADE",
+    "category": "MACHINE",
+    "deliveryType": "ONSITE",
+    "lastDeliveryType": "ONSITE",
+    "deliveryTypeList": [
+     "ONSITE"
+    ],
+    "deliveryTypeName": "Onsite Support",
+    "duration": 12,
+    "name": "1Y On-site, 9X5",
+    "description": "This product has a one year limited warranty which includes a warranty upgrade. This product is entitled to parts and labor and is entitled to onsite service. Service is available during normal business hours. Customers may call their local service center for more information.",
+    "startDate": "2025-12-02",
+    "endDate": "2026-12-01",
+    "level": "GOOD",
+    "image": "https://download.lenovo.com/Images/Warranties/onsite.png",
+    "remainingDays": 23,
+    "remainingMonths": 1,
+    "plusBundleSubItem": false
+   }
+  ],
+  "contractWarranties": [],
+  "configurationServices": [],
+  "currentWarranty": {
+   "sdf": "TP0",
+   "type": "UPGRADE",
+   "category": "MACHINE",
+   "deliveryType": "ONSITE",
+   "lastDeliveryType": "ONSITE",
+   "deliveryTypeList": [
+    "ONSITE"
+   ],
+   "deliveryTypeName": "Onsite Support",
+   "duration": 12,
+   "name": "1Y On-site, 9X5",
+   "description": "This product has a one year limited warranty which includes a warranty upgrade. This product is entitled to parts and labor and is entitled to onsite service. Service is available during normal business hours. Customers may call their local service center for more information.",
+   "startDate": "2025-12-02",
+   "endDate": "2026-12-01",
+   "level": "GOOD",
+   "image": "https://download.lenovo.com/Images/Warranties/onsite.png",
+   "remainingDays": 23,
+   "remainingMonths": 1,
+   "plusBundleSubItem": false
+  },
+  "hasActiveContract": false,
+  "regularEndDate": null,
+  "hasSpecialWarranty": false,
+  "regularDeliveryType": null,
+  "warrantyRegistered": null,
+  "oow": false,
+  "premierSupport": false,
+  "specialSupport": "",
+  "currentSpecialSupport": "",
+  "activeDeliveryTypeList": [
+   "DEPOT",
+   "ONSITE"
+  ],
+  "warrantyStatus": "In warranty",
+  "systemTime": "2026-11-02T22:03:47.448118042Z"
+ }
+}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Publish guideline v{{ snap.version }} · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/templates/guideline">‹ Purchasing guideline</a>
+<h1>Publish v{{ snap.version }}</h1>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<section class="card">
+<p>Publishing saves a final copy of the guideline exactly as the draft shows it now: every section and every default
+  item with its specs, product, part number and links. The final copy has no DRAFT marking, shows the publish date,
+  and never changes afterwards. It cannot be edited or deleted; publish a higher version to replace it.</p>
+<table class="kv">
+<tr><th>Version</th><td><strong>v{{ snap.version }}</strong>{% if last %} <span class="muted">(last published: v{{ last.version }})</span>{% endif %}</td></tr>
+<tr><th>Change note</th><td>{{ snap.change_note or "" }}{% if not snap.change_note %}<span class="muted">none</span> · <a href="/templates/guideline/edit">add one</a>{% endif %}</td></tr>
+<tr><th>Content</th><td>{{ snap.sections|length }} section(s), {{ item_count }} default item(s)</td></tr>
+</table>
+{% include "guideline/_changes.html" %}
+<p><a href="/templates/guideline/draft">Review the draft</a> · <a href="/templates/guideline/draft.docx">Download the draft (.docx)</a></p>
+</section>
+<form method="post" action="/templates/guideline/publish" class="filters card">
+  <input type="hidden" name="version" value="{{ snap.version }}">
+  <label class="check"><input type="checkbox" name="confirm" value="yes" required> I reviewed the draft. Publish it as the final v{{ snap.version }}.</label>
+  <button type="submit" class="primary">Publish v{{ snap.version }}</button>
+  <a href="/templates/guideline">Cancel</a>
+</form>
+<p class="muted">After publishing, the next version (patch + 1) is prepared with an empty change note.</p>
+</div>
+{% endblock %}

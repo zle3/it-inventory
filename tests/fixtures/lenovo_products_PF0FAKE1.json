@@ -1,0 +1,25 @@
+[
+ {
+  "Id": "LAPTOPS-AND-NETBOOKS/THINKPAD-P-SERIES-LAPTOPS/THINKPAD-P14S-GEN-4-TYPE-21HF-21HG/21HF/21HFS1D400/PF0FAKE1",
+  "Guid": "",
+  "Brand": "TPG",
+  "Name": "P14s Gen 4 (Type 21HF, 21HG) Laptop (ThinkPad) - Type 21HF",
+  "Serial": "PF0FAKE1",
+  "Type": "Product.Serial",
+  "ParentID": [
+   "6E5106A2-ED93-3559-977D-69ED2DD55FCB",
+   "98105A34-81CF-43C3-99DA-A25A32929A33",
+   "D3CD5632-99A8-49D2-A4D9-A52B95E2C8B2",
+   "55CF6086-A693-4A75-8E94-2B0EB37C5E82",
+   "4F17B2FC-75C9-454A-836E-BE95E4F89B1A"
+  ],
+  "Image": "https://download.lenovo.com/images/ProdImageLaptops/tp_p14s.jpg",
+  "Popularity": "",
+  "IsChina": 0,
+  "IsSupported": true,
+  "IsSolutionParent": false,
+  "ProductBrand": "",
+  "Manufacturer": "",
+  "MvsInfo": null
+ }
+]

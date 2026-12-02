@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# One-time setup of secrets. Run once as the owner:  sudo scripts/init-env
+# Creates .env (owner root, mode 600) with a random POSTGRES_PASSWORD and the root-only backups/ directory.
+# Refuses to overwrite an existing .env: replacing the password would lock the app out of its database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo: sudo scripts/init-env" >&2; exit 1; }
+if [ -e .env ]; then
+    echo ".env already exists; not overwriting it." >&2
+    exit 1
+fi
+
+umask 077
+password=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')
+[ ${#password} -eq 64 ] || { echo "could not generate a password" >&2; exit 1; }
+
+tmp=$(mktemp .env.XXXXXX)
+printf 'POSTGRES_PASSWORD=%s\n' "$password" > "$tmp"
+chown root:root "$tmp"
+chmod 600 "$tmp"
+mv -n "$tmp" .env
+[ ! -e "$tmp" ] || { rm -f "$tmp"; echo ".env appeared meanwhile; not overwriting it." >&2; exit 1; }
+
+mkdir -p backups
+chown root:root backups
+chmod 700 backups
+
+echo "Created .env (root:root, 600) and backups/ (root:root, 700)."
+echo "Next: sudo docker compose up -d --build"

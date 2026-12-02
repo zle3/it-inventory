@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Edit guideline · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/templates/guideline">‹ Purchasing guideline</a>
+<div class="page-head">
+  <h1>Edit the guideline draft</h1>
+  <div class="actions"><a class="button" href="/templates/guideline/draft">View draft</a></div>
+  <p class="sub">Changes here affect the draft only. Published releases keep their own saved copy.</p>
+</div>
+{% if saved %}<div class="flash" role="status">Saved.</div>{% endif %}
+{% if errors %}<div class="error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" action="/templates/guideline/meta" class="card">
+<h2>Title and version</h2>
+<table class="kv form">
+<tr><th><label for="g-title">Title</label></th><td><input id="g-title" name="title" required maxlength="200" value="{{ meta.title }}"></td></tr>
+<tr><th><label for="g-version">Next version</label></th><td><input id="g-version" name="version" required maxlength="20" value="{{ meta.version }}" aria-describedby="version-hint">
+  <small class="muted" id="version-hint">{% if last %}Must be higher than v{{ last.version }} (last published).{% else %}Like 1.0.2.{% endif %}</small></td></tr>
+<tr><th><label for="g-note">Change note</label></th><td><textarea id="g-note" name="change_note" rows="3" maxlength="2000" placeholder="What changed in this version">{{ meta.change_note }}</textarea></td></tr>
+</table>
+<p><button type="submit" class="primary">Save</button></p>
+</form>
+
+<h2 id="sections">Sections</h2>
+<p class="muted">In order. The section marked "default items" lists every active supply item with "In purchasing guideline"
+  ticked, grouped by category: <a href="/supplies?guideline=yes">manage those items on Supplies</a>.</p>
+<table>
+<thead><tr><th class="num">#</th><th>Heading</th><th>Level</th><th>Content</th><th>Order</th></tr></thead>
+<tbody>
+{% for s in sections %}
+<tr id="section-{{ s.id }}">
+  <td class="num">{{ loop.index }}</td>
+  <td>{% if s.level == 2 %}<span class="muted">↳ </span>{% endif %}<a href="/templates/guideline/sections/{{ s.id }}">{{ s.heading }}</a></td>
+  <td>{{ "Heading 1" if s.level == 1 else "Heading 2" }}</td>
+  <td>{% if s.kind == "supplies" %}<span class="tag">default items</span>{% endif %} <span class="muted small">{{ s.body|length }} characters</span></td>
+  <td class="nowrap">
+    <form class="inline" method="post" action="/templates/guideline/sections/{{ s.id }}/move"><button type="submit" name="dir" value="up"{% if loop.first %} disabled{% endif %} aria-label="Move {{ s.heading }} up">↑</button></form>
+    <form class="inline" method="post" action="/templates/guideline/sections/{{ s.id }}/move"><button type="submit" name="dir" value="down"{% if loop.last %} disabled{% endif %} aria-label="Move {{ s.heading }} down">↓</button></form>
+  </td>
+</tr>
+{% else %}<tr><td colspan="5" class="empty">No sections.</td></tr>{% endfor %}
+</tbody>
+</table>
+<p><a class="button" href="/templates/guideline/sections/new">Add section</a></p>
+</div>
+{% endblock %}

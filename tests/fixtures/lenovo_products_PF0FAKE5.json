@@ -1,0 +1,25 @@
+[
+ {
+  "Id": "LAPTOPS-AND-NETBOOKS/5-SERIES/IDEAPAD-5-2-IN-1-16IAL10/83KS/83KS0012US/PF0FAKE5",
+  "Guid": "",
+  "Brand": "IPG",
+  "Name": "IdeaPad 5 2-in-1 16IAL10 - Type 83KS",
+  "Serial": "PF0FAKE5",
+  "Type": "Product.Serial",
+  "ParentID": [
+   "89BE388A-17CC-345E-8908-66CCE4C286CF",
+   "035FA992-82B7-4D14-A15E-0545F0FD01FC",
+   "839577EC-08AF-4FF4-8F86-1A9F55104F9D",
+   "52BC5DE2-0993-4E53-ADE9-F790DEADCAE9",
+   "4F17B2FC-75C9-454A-836E-BE95E4F89B1A"
+  ],
+  "Image": "https://download.lenovo.com/images/ProdImageLaptops/yoga_slim_pro_7_14.png",
+  "Popularity": "",
+  "IsChina": 0,
+  "IsSupported": true,
+  "IsSolutionParent": false,
+  "ProductBrand": "",
+  "Manufacturer": "",
+  "MvsInfo": null
+ }
+]

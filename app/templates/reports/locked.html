@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Locked · IT Inventory{% endblock %}
+{% block content %}
+<h1>Personal data is locked</h1>
+<p class="error" role="alert">This export contains personal data, which can only be read after the admin logs in.
+<a href="/login">Log in</a> again, then retry the download.</p>
+<p><a href="/reports">Back to reports</a></p>
+{% endblock %}

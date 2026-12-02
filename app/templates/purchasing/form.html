@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Edit {{ item.name }}{% else %}New purchase item{% endif %} · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/purchasing">‹ Purchasing</a>
+<h1>{% if item %}Edit {{ item.name }}{% else %}New purchase item{% endif %}</h1>
+{% if errors %}<div class="error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% if item %}/purchasing/{{ item.id }}{% else %}/purchasing{% endif %}">
+<table class="kv form">
+<tr><th><label for="f-name">Item *</label></th><td><input id="f-name" name="name" required maxlength="200" size="50" value="{{ values.name or '' }}"></td></tr>
+<tr><th><label for="f-quantity">Quantity</label></th><td><input id="f-quantity" name="quantity" type="number" min="1" max="{{ max_quantity }}" step="1" value="{{ values.quantity or 1 }}"> <small class="muted">The usual amount to order.</small></td></tr>
+<tr><th><label for="f-purpose">Purpose</label></th><td><textarea id="f-purpose" name="purpose" rows="2" maxlength="500">{{ values.purpose or '' }}</textarea></td></tr>
+<tr><th><label for="f-link">Link</label></th><td><input id="f-link" name="link" type="url" maxlength="2000" size="50" value="{{ values.link or '' }}" placeholder="https://…" aria-describedby="link-hint">
+  <small class="muted" id="link-hint">Optional. https:// or http:// only.</small></td></tr>
+<tr><th><label for="f-vendor">Vendor</label></th><td><input id="f-vendor" name="vendor" maxlength="120" value="{{ values.vendor or '' }}" aria-describedby="vendor-hint">
+  <small class="muted" id="vendor-hint">Empty: taken from the link.</small></td></tr>
+<tr><th><label for="f-notes">Notes</label></th><td><textarea id="f-notes" name="notes" rows="3" maxlength="5000">{{ values.notes or '' }}</textarea></td></tr>
+</table>
+<p><button type="submit" class="primary">Save</button> <a href="/purchasing">Cancel</a></p>
+</form>
+{% if item %}
+<section class="card"><h2>History</h2>
+<table><thead><tr><th>When</th><th>Who</th><th>Field</th><th>From</th><th>To</th><th>Note</th></tr></thead>
+{% for h in history %}<tr><td class="nowrap">{{ h.at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ h.actor }}</td><td>{{ labels.get(h.field, h.field) }}</td><td>{{ h.old_value or "" }}</td><td>{{ h.new_value or "" }}</td><td>{{ h.note or "" }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No changes yet.</td></tr>{% endfor %}
+</table></section>
+{% endif %}
+</div>
+{% endblock %}

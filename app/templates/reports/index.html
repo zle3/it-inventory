@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Reports · IT Inventory{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<p class="muted">All exports are CSV files (UTF-8, opens in Excel) named with today's date.
+Each export comes as a Full report (every column) or an Executive report (only what a manager needs, such as
+category, name and quantity for supplies). Exports that include people's names or emails need the app to be unlocked (log in again after a restart).</p>
+
+<h2>Devices</h2>
+<p>Every device field, manual-override fields, lookup source and the assigned person's name and email.
+Choose filters to export only matching devices (the same filters as the device list).</p>
+<form method="get" action="/reports/devices.csv" class="filters card">
+  <label>Search<input name="q" value="{{ f.q }}"></label>
+  <label>Category<select name="category"><option value="">Any</option>
+    {% for c in category_options %}<option{% if f.category == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Manufacturer<input name="manufacturer" value="{{ f.manufacturer }}"></label>
+  <label>Status<select name="status"><option value="">Any</option>
+    {% for s in STATUSES %}<option{% if f.status == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Location<input name="location" value="{{ f.location }}"></label>
+  <label>Disposition<select name="disposition"><option value="">Any</option>
+    {% for d in DISPOSITIONS if d %}<option{% if f.disposition == d %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+  <label>Warranty<select name="warranty"><option value="">Any</option>
+    {% for v, label in [("active", "Active"), ("expiring", "Expiring (90 days)"), ("expired", "Expired"), ("unknown", "Unknown")] %}
+    <option value="{{ v }}"{% if f.warranty == v %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Assigned<select name="assigned"><option value="">Any</option>
+    <option value="yes"{% if f.assigned == "yes" %} selected{% endif %}>Yes</option>
+    <option value="no"{% if f.assigned == "no" %} selected{% endif %}>No</option></select></label>
+  <label>Report<select name="view"><option value="full">Full</option><option value="executive">Executive</option></select></label>
+  <button type="submit" class="primary">Download devices CSV</button>
+</form>
+
+<h2>Other exports</h2>
+<table>
+  <thead><tr><th>Export</th><th>Contents</th></tr></thead>
+  <tr><td><a href="/reports/people.csv">People CSV</a><br><small><a href="/reports/people.csv">Full</a> · <a href="/reports/people.csv?view=executive">Executive</a></small></td>
+      <td>Name, email, employee id, department, active flag and number of assigned devices.</td></tr>
+  <tr><td><a href="/reports/history.csv">History CSV</a><br><small><a href="/reports/history.csv">Full</a> · <a href="/reports/history.csv?view=executive">Executive</a></small></td>
+      <td>Every recorded device change: when, who, field, old and new value. Assignments show person ids only.</td></tr>
+  <tr><td><a href="/reports/reviews.csv">Reviews CSV</a><br><small><a href="/reports/reviews.csv">Full</a> · <a href="/reports/reviews.csv?view=executive">Executive</a></small></td><td>Every hardware review: codes, failed items and one column per checklist item.</td></tr>
+  <tr><td><a href="/reports/supplies.csv">Supplies CSV</a><br><small><a href="/reports/supplies.csv">Full</a> · <a href="/reports/supplies.csv?view=executive">Executive</a></small></td>
+      <td>Every active supply item: category, specs, standard product, part number, links, on hand, reorder point,
+          low stock, location. Filtered exports: <a href="/supplies">Supplies</a> → Export CSV.</td></tr>
+  <tr><td><a href="/reports/export.zip">Full export (ZIP)</a><br><small><a href="/reports/export.zip">Full</a> · <a href="/reports/export.zip?view=executive">Executive</a></small></td>
+      <td>Every table (devices, people, device history, reviews, supplies, supply history) as CSV, published
+          purchasing guideline releases (.docx), plus a README describing the columns,
+          for moving to another system. The admin login is not included.</td></tr>
+</table>
+{% endblock %}

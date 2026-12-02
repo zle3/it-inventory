@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if section %}Edit {{ section.heading }}{% else %}New section{% endif %} · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/templates/guideline/edit">‹ Edit the guideline draft</a>
+<h1>{% if section %}Edit section{% else %}New section{% endif %}</h1>
+{% if errors %}<div class="error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% if section %}/templates/guideline/sections/{{ section.id }}{% else %}/templates/guideline/sections{% endif %}">
+<table class="kv form">
+<tr><th><label for="s-heading">Heading</label></th><td><input id="s-heading" name="heading" required maxlength="200" value="{{ values.heading }}"></td></tr>
+<tr><th><label for="s-level">Level</label></th><td><select id="s-level" name="level">
+  <option value="1"{% if values.level == 1 %} selected{% endif %}>Heading 1 (section)</option>
+  <option value="2"{% if values.level == 2 %} selected{% endif %}>Heading 2 (part of the section above)</option></select></td></tr>
+<tr><th><label for="s-kind">Content</label></th><td><select id="s-kind" name="kind">
+  {% for k, label in kinds.items() %}<option value="{{ k }}"{% if values.kind == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td></tr>
+</table>
+<label for="s-body"><h2>Text</h2></label>
+<textarea id="s-body" name="body" rows="18" class="mono" aria-describedby="body-hint">{{ values.body }}</textarea>
+<div class="card small" id="body-hint">
+  <p><strong>Formatting.</strong> Leave an empty line between paragraphs.</p>
+  <ul>
+    <li>Bullets: start each line with <code>- </code></li>
+    <li>Table: one row per line, cells between <code>|</code>. Add a line <code>|---|---|</code> after the first row to make it a header row.</li>
+    <li>Link: <code>[link text](https://example.com/page)</code></li>
+  </ul>
+</div>
+<p><button type="submit" class="primary">Save</button> <a href="/templates/guideline/edit">Cancel</a></p>
+</form>
+{% if section %}
+<form method="post" action="/templates/guideline/sections/{{ section.id }}/delete" class="filters card">
+  <label class="check"><input type="checkbox" name="confirm" value="yes" required> Delete this section from the draft</label>
+  <button type="submit" class="danger">Delete section</button>
+  <span class="muted">Published releases keep their copy.</span>
+</form>
+{% endif %}
+</div>
+{% endblock %}

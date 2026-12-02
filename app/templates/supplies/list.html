@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "supplies/_macros.html" import stock_pill %}
+{% block title %}Supplies · IT Inventory{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Supplies</h1>
+  <div class="actions">
+    <a class="button" href="/templates">Templates</a>
+    <a class="button" href="{{ export_url }}">Export CSV</a>
+    <a class="button primary" href="/supplies/new">Add item</a>
+  </div>
+  <p class="sub">Stock counted by quantity: no serial numbers. Low stock: on hand is at or below the reorder point.
+    Reorder at is the amount to keep on hand (spares included); spare computers are tracked in Devices.
+    {% if low_count %}<a href="/supplies?low=1">{{ low_count }} item(s) low</a>{% endif %}</p>
+</div>
+{% if updated %}<div class="flash" role="status">Updated {{ updated }} item(s).</div>{% endif %}
+{% if adjusted_item %}<div class="flash" role="status">{{ adjusted_item.name }}: {{ adjusted_item.quantity }} on hand.</div>{% endif %}
+
+<form method="get" action="/supplies/scan" class="filters card" role="search" aria-label="Scan a barcode">
+  <label>Scan barcode<input name="upc" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus maxlength="60" size="22" title="UPC, EAN, Amazon FNSKU or part-number barcode" placeholder="Scan or type a barcode, then Enter"></label>
+  <button type="submit">Find</button>
+</form>
+
+<form method="get" action="/supplies" class="filters card">
+  <label>Search<input type="search" name="q" value="{{ flt.q }}" placeholder="Name, product, part number…"></label>
+  <label>Category<select name="category"><option value="">Any</option>
+    {% for c in categories %}<option{% if flt.category == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Guideline<select name="guideline"><option value="">Any</option>
+    <option value="yes"{% if flt.guideline == "yes" %} selected{% endif %}>Guideline items</option>
+    <option value="no"{% if flt.guideline == "no" %} selected{% endif %}>Not in guideline</option></select></label>
+  <label>Show<select name="status"><option value="">Active items</option>
+    <option value="inactive"{% if flt.status == "inactive" %} selected{% endif %}>Inactive items</option>
+    <option value="all"{% if flt.status == "all" %} selected{% endif %}>All items</option></select></label>
+  <label class="check"><input type="checkbox" name="low" value="1"{% if flt.low %} checked{% endif %}> Low stock only</label>
+  <button type="submit" class="primary">Filter</button> <a href="/supplies">Clear</a>
+</form>
+
+<form method="post" action="/supplies/bulk" id="bulk">
+<input type="hidden" name="back" value="{{ current_url }}">
+<fieldset class="filters">
+  <legend>Bulk update the ticked items (empty = no change)</legend>
+  <label>Change on hand by<input type="number" name="bulk_delta" step="1" size="6" placeholder="+5 or -2"></label>
+  <label>or set on hand to<input type="number" name="bulk_set" step="1" min="0" size="6"></label>
+  <label>Note<input name="bulk_note" maxlength="200" placeholder="e.g. PO 1234 received"></label>
+  <label>Reorder at<input type="number" name="bulk_reorder_at" step="1" min="0" size="6"></label>
+  <label>Typical price<input name="bulk_price" inputmode="decimal" maxlength="20" size="8" placeholder="$0.00"></label>
+  <label class="check"><input type="checkbox" name="bulk_price_clear" value="1"> Clear price</label>
+  <label>Location<input name="bulk_location" list="supply-locations" maxlength="120"></label>
+  <datalist id="supply-locations">{% for l in locations %}<option value="{{ l }}">{% endfor %}</datalist>
+  <label>Guideline<select name="bulk_guideline"><option value=""></option><option value="yes">Include</option><option value="no">Leave out</option></select></label>
+  <label>Active<select name="bulk_active"><option value=""></option><option value="no">Deactivate</option><option value="yes">Reactivate</option></select></label>
+  <button type="submit" class="primary">Apply to selected</button>
+  <span class="muted" id="selcount" aria-live="polite"></span>
+</fieldset>
+<div class="toolbar">
+  <span><span class="count">{{ count }}</span> item(s)</span>
+  <span>{% if select_all %}<a href="{{ current_url }}">Select none</a> · all {{ count }} ticked
+    {% else %}<a href="{{ select_all_url }}">Select all {{ count }}</a>{% endif %}</span>
+  <span class="spacer"></span>
+  <span class="muted">Shift-click a box to tick or untick a range. − and + change the count by one.</span>
+</div>
+<table class="supplies">
+<thead><tr>
+  <th><span hidden>Select</span></th><th>Item</th><th>Standard product</th><th>Part number</th><th>Location</th>
+  <th class="num">On hand</th><th class="num">Reorder at</th><th class="num">Typical price</th><th>Status</th>
+</tr></thead>
+{% for category, items in groups %}
+<tbody>
+{% set value, priced = group_values[category] %}
+<tr class="group"><th colspan="9" scope="rowgroup" id="cat-{{ loop.index }}">{{ category }} <span class="muted">{{ items|length }}</span>
+  {%- if value is not none %} <span class="muted small stock-value">· Stock value (priced items): {{ value|usd }} <span title="Items with a typical price">({{ priced }} of {{ items|length }} priced)</span></span>{% endif %}</th></tr>
+{% for it in items %}
+<tr id="item-{{ it.id }}">
+  <td><input type="checkbox" name="ids" value="{{ it.id }}"{% if select_all %} checked{% endif %} aria-label="Select {{ it.name }}"></td>
+  <td><a href="/supplies/{{ it.id }}">{{ it.name }}</a>{% if it.min_specs %}<div class="muted small clamp" title="{{ it.min_specs }}">{{ it.min_specs }}</div>{% endif %}</td>
+  <td>{{ it.product_name or "" }}</td>
+  <td class="nowrap">{{ it.part_number or "" }}</td>
+  <td>{{ it.location or "" }}</td>
+  <td class="num nowrap"><span class="qty">
+    <button type="submit" formaction="/supplies/{{ it.id }}/adjust" name="delta" value="-1"{% if not it.quantity %} disabled{% endif %}
+      aria-label="Remove one {{ it.name }}" title="Remove one">−</button>
+    <span class="n">{{ it.quantity }}</span>
+    <button type="submit" formaction="/supplies/{{ it.id }}/adjust" name="delta" value="1"
+      aria-label="Add one {{ it.name }}" title="Add one">+</button></span></td>
+  <td class="num">{{ it.reorder_at if it.reorder_at is not none else "" }}</td>
+  <td class="num nowrap">{{ it.typical_price|usd }}</td>
+  <td class="nowrap">{{ stock_pill(it) }}{% if it.in_guideline %} <span class="tag" title="Listed in the purchasing guideline">guideline</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+{% else %}
+<tbody><tr><td colspan="9" class="empty">No items match.</td></tr></tbody>
+{% endfor %}
+{% if total_value[0] is not none %}
+<tfoot><tr><th colspan="5" scope="row" class="num">Stock value (priced items)</th>
+  <td colspan="2" class="muted small">{{ total_value[1] }} of {{ count }} priced</td>
+  <td class="num nowrap stock-value">{{ total_value[0]|usd }}</td><td></td></tr></tfoot>
+{% endif %}
+</table>
+</form>
+<script src="/static/select.js"></script>
+{% endblock %}

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Owner-only: update the running app to the code on the current branch (normally main).
+#   sudo scripts/update
+# Steps: refuse a dirty tree -> keep the running image as inventory-app:previous -> backup -> build -> up ->
+# health check (status ok + expected version, 60 s) -> on failure run scripts/rollback --yes automatically.
+# Logs steps (never data) to ./backups/update.log.
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO"
+APP_SERVICE=${APP_SERVICE:-app}
+HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:8080/health}
+LOG="$REPO/backups/update.log"
+mkdir -p "$REPO/backups"
+git() { command git -c safe.directory="$REPO" "$@"; }   # sudo runs as root in a user-owned repo
+say() { echo "$(date -Is) $*" | tee -a "$LOG"; }
+die() { say "FAILED: $*"; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || docker info >/dev/null 2>&1 || { echo "Run with sudo: sudo scripts/update"; exit 64; }
+[ -z "$(git status --porcelain)" ] || { echo "Refusing: the git working tree has uncommitted changes (git status)."; exit 65; }
+
+export APP_VERSION
+APP_VERSION=$(git describe --always --dirty)
+say "UPDATE start -> version $APP_VERSION (branch $(git rev-parse --abbrev-ref HEAD))"
+
+# 1. Remember the image that is running now, so rollback can return to it.
+CID=$(docker compose ps -q "$APP_SERVICE" 2>/dev/null || true)
+if [ -n "$CID" ]; then
+  OLD_IMAGE=$(docker inspect --format '{{.Image}}' "$CID")
+  OLD_VERSION=$(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null | sed -nE 's/.*"version":"([^"]*)".*/\1/p' || true)
+  docker tag "$OLD_IMAGE" inventory-app:previous
+  say "previous image ${OLD_IMAGE:7:12} (version ${OLD_VERSION:-unknown}) tagged inventory-app:previous"
+else
+  say "no running app container; first install, nothing to roll back to"
+fi
+
+# 2. Backup before anything changes.
+"$REPO/scripts/backup" || die "backup failed; nothing was changed"
+say "backup done: $(ls -1t "$REPO"/backups/*.gz 2>/dev/null | head -1 | xargs -r basename)"
+
+# 3. Build and start. The app migrates the database to the newest schema on startup.
+fail() {
+  say "FAILED: $*"
+  if docker image inspect inventory-app:previous >/dev/null 2>&1 && [ -n "$CID" ]; then
+    say "rolling back automatically"
+    "$REPO/scripts/rollback" --yes && say "ROLLBACK ok: running the previous version again" \
+      || say "ROLLBACK FAILED: run sudo scripts/diagnose and share its output"
+  fi
+  echo
+  echo "=== UPDATE FAILED: $* ==="
+  echo "Log: $LOG"
+  exit 1
+}
+docker compose build "$APP_SERVICE" >>"$LOG" 2>&1 || fail "build failed (see $LOG)"
+docker compose up -d >>"$LOG" 2>&1 || fail "docker compose up failed"
+
+# 4. Health check: status ok and the version we just built.
+say "waiting up to 60 s for $HEALTH_URL"
+OK=
+for _ in $(seq 1 30); do
+  BODY=$(curl -fsS --max-time 3 "$HEALTH_URL" 2>/dev/null || true)
+  if printf '%s' "$BODY" | grep -q '"status":"ok"' && printf '%s' "$BODY" | grep -qF "\"version\":\"$APP_VERSION\""; then
+    OK=1; break
+  fi
+  sleep 2
+done
+[ -n "$OK" ] || fail "health check did not report status ok and version $APP_VERSION within 60 s"
+SCHEMA=$(printf '%s' "$BODY" | sed -nE 's/.*"schema":"?([^",}]*)"?.*/\1/p')
+say "UPDATE ok: version $APP_VERSION, schema $SCHEMA"
+echo
+echo "=== UPDATE OK ==="
+echo "Version: ${OLD_VERSION:-none} -> $APP_VERSION"
+echo "Schema:  $SCHEMA"
+echo "Undo:    sudo scripts/rollback"

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Import purchase list · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="/purchasing">‹ Purchasing</a>
+<h1>Import from paste</h1>
+<section class="card">
+<p class="muted">Paste rows with the columns Item, Quantity, Purpose, Link (copied from a spreadsheet, so tab-separated;
+a line without tabs is split where 2 or more spaces appear). A first row of column names is skipped. At most {{ max_lines }} rows.
+Nothing is saved until you confirm the preview.</p>
+<form method="post" action="/purchasing/import">
+  <textarea name="text" rows="10" cols="80" aria-label="Pasted list" autofocus
+    style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">{{ text }}</textarea>
+  <p><button type="submit" class="primary">Preview</button></p>
+</form>
+</section>
+{% if rows is not none %}
+<section class="card">
+<h2>Preview</h2>
+{% if not rows %}<p class="muted">No rows found.</p>{% else %}
+<p>{{ counts.new }} new, {{ counts.duplicate }} duplicate, {{ counts.invalid }} invalid.
+Duplicates have the same link, or the same name when there is no link. Invalid rows are not imported.</p>
+<table>
+<thead><tr><th>Line</th><th>Result</th><th>Item</th><th class="num">Qty</th><th>Purpose</th><th>Link</th></tr></thead>
+{% for r in rows %}
+<tr>
+  <td>{{ r.line }}</td>
+  <td>{% if r.status == "new" %}<span class="pill p-green">New</span>
+    {% elif r.status == "duplicate" %}<span class="pill p-orange">Duplicate</span> <span class="muted small">{{ r.match_note }}</span>
+    {% else %}<span class="pill p-red">Invalid</span> <span class="small">{{ r.errors|join(" ") }}</span>{% endif %}</td>
+  <td>{{ r.values.name }}</td>
+  <td class="num">{{ r.values.quantity if not r.errors else "" }}</td>
+  <td>{{ r.values.purpose or "" }}</td>
+  <td class="small" style="overflow-wrap:anywhere">{{ r.values.link or "" }}</td>
+</tr>
+{% endfor %}
+</table>
+{% if counts.new or counts.duplicate %}
+<form method="post" action="/purchasing/import/confirm">
+  <textarea name="text" hidden>{{ text }}</textarea>
+  <p><label class="check"><input type="checkbox" name="update_duplicates" value="1"> Also update quantity and purpose on duplicates already on the list</label></p>
+  <p><button type="submit" class="primary">Import {{ counts.new }} new item(s)</button> <a href="/purchasing/import">Cancel</a></p>
+</form>
+{% endif %}
+{% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}

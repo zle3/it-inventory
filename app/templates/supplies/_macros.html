@@ -1,0 +1,8 @@
+{# Supplies markup helpers. Low stock: reorder point set and on hand <= reorder point (SupplyItem.low_stock). #}
+{% macro stock_pill(it) -%}
+{%- if not it.active -%}<span class="pill p-gray dim">Inactive</span>
+{%- elif it.low_stock and not it.quantity -%}<span class="pill p-red">Out of stock</span>
+{%- elif it.low_stock -%}<span class="pill p-orange">Low stock</span>
+{%- elif it.reorder_at is not none -%}<span class="pill p-green">In stock</span>
+{%- endif -%}
+{%- endmacro %}

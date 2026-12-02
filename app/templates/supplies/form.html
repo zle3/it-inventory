@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Edit {{ item.name }}{% else %}New supply item{% endif %} · IT Inventory{% endblock %}
+{% block content %}
+<div class="stack">
+<a class="crumb" href="{% if item %}/supplies/{{ item.id }}{% else %}/supplies{% endif %}">‹ {% if item %}{{ item.name }}{% else %}Supplies{% endif %}</a>
+<h1>{% if item %}Edit {{ item.name }}{% elif source %}New supply item (copy of {{ source.name }}){% else %}New supply item{% endif %}</h1>
+{% if errors %}<div class="error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% if item %}/supplies/{{ item.id }}{% else %}/supplies{% endif %}">
+{% if source %}<input type="hidden" name="from_id" value="{{ source.id }}">{% endif %}
+<table class="kv form">
+<tr><th><label for="f-category">Category</label></th><td><select id="f-category" name="category">
+  {% for c in categories %}<option{% if values.category == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+  {% if values.category and values.category not in categories %}<option selected>{{ values.category }}</option>{% endif %}</select></td></tr>
+<tr><th><label for="f-name">Name *</label></th><td><input id="f-name" name="name" required maxlength="200" value="{{ values.name or '' }}"></td></tr>
+<tr><th><label for="f-min_specs">Minimum specs</label></th><td><textarea id="f-min_specs" name="min_specs" rows="2" maxlength="2000">{{ values.min_specs or '' }}</textarea></td></tr>
+<tr><th><label for="f-product_name">Standard product</label></th><td><input id="f-product_name" name="product_name" maxlength="200" value="{{ values.product_name or '' }}" placeholder="Recommended model"></td></tr>
+<tr><th><label for="f-part_number">Part number</label></th><td><input id="f-part_number" name="part_number" maxlength="80" value="{{ values.part_number or '' }}"></td></tr>
+<tr><th><label for="f-links">Purchase links</label></th><td><textarea id="f-links" name="links" rows="3" aria-describedby="links-hint">{{ links_text }}</textarea>
+  <small class="muted" id="links-hint">One web address per line (https://…). Shown as links only.</small></td></tr>
+{% if not item %}<tr><th><label for="f-upc">Barcode</label></th><td><input id="f-upc" name="upc" maxlength="60" size="22" autocapitalize="characters" spellcheck="false" autocomplete="off" value="{{ values.upc or '' }}" aria-describedby="upc-hint">
+  <small class="muted" id="upc-hint">Optional: UPC, EAN, Amazon FNSKU or part-number barcode (letters, digits and - . /, 4 to 40 characters). On hand below goes on this barcode (or on No barcode when empty). Add more barcodes on the item page.</small></td></tr>{% endif %}
+{% if not item %}<tr><th><label for="f-quantity">On hand</label></th><td><input id="f-quantity" name="quantity" type="number" min="0" step="1" value="{{ values.quantity or 0 }}"></td></tr>{% endif %}
+<tr><th><label for="f-reorder_at">Reorder at</label></th><td><input id="f-reorder_at" name="reorder_at" type="number" min="0" step="1" value="{{ values.reorder_at if values.reorder_at is not none else '' }}" aria-describedby="reorder-hint">
+  <small class="muted" id="reorder-hint">Amount to keep on hand, spares included. Low stock when on hand is at or below it. Empty: never low.</small></td></tr>
+<tr><th><label for="f-typical_price">Typical price</label></th><td><input id="f-typical_price" name="typical_price" inputmode="decimal" maxlength="20" size="12" value="{{ price_text }}" placeholder="$0.00" aria-describedby="price-hint">
+  <small class="muted" id="price-hint">US dollars per unit, e.g. 24.99 or $1,234.50. Empty: unknown. Not shown in the purchasing guideline.</small></td></tr>
+<tr><th><label for="f-location">Location</label></th><td><input id="f-location" name="location" maxlength="120" list="dl-locations" value="{{ values.location or '' }}"></td></tr>
+<tr><th><label for="f-notes">Notes</label></th><td><textarea id="f-notes" name="notes" rows="3" maxlength="5000">{{ values.notes or '' }}</textarea></td></tr>
+<tr><th>Guideline</th><td><label><input type="checkbox" name="in_guideline" value="1"{% if values.in_guideline %} checked{% endif %}> Include in the purchasing guideline (default item)</label></td></tr>
+</table>
+<datalist id="dl-locations">{% for l in locations %}<option value="{{ l }}">{% endfor %}</datalist>
+{% if item %}<p class="muted">Change the count on the item page (Adjust on hand), so every change is in the history.</p>{% endif %}
+<p><button type="submit" class="primary">Save</button>
+  <a href="{% if item %}/supplies/{{ item.id }}{% else %}/supplies{% endif %}">Cancel</a></p>
+</form>
+</div>
+{% endblock %}

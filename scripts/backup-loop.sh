@@ -2,7 +2,8 @@
 # Database backups for the "backup" compose service (postgres:17-alpine, busybox sh).
 #   (no args)  loop: back up now if the newest backup is older than 24 h (or none), then every 24 h
 #   --once     one backup now, then exit (used by scripts/backup)
-# Files: /backups/inventory-YYYYmmdd-HHMM.sql.gz (UTC), mode 600; the newest 30 are kept.
+# Files: /backups/kotone-itsm-YYYYmmdd-HHMM.sql.gz (UTC), mode 600; the newest 30 are kept. Backups made before the
+# rename (inventory-*.sql.gz) are left alone: retention never deletes them.
 # /backups/backup.log gets one status line per run: time, file, size, ok/failed. Never any data.
 # Connection settings come from PGHOST/PGUSER/PGDATABASE/PGPASSWORD (docker-compose.yml).
 set -u
@@ -17,10 +18,10 @@ LOG="$DIR/backup.log"
 mkdir -p "$DIR"
 chmod 700 "$DIR"
 
-newest() { ls -1 "$DIR"/inventory-*.sql.gz 2>/dev/null | sort | tail -n 1; }
+newest() { ls -1 "$DIR"/kotone-itsm-*.sql.gz 2>/dev/null | sort | tail -n 1; }
 
 backup_once() {
-    name="inventory-$(date -u +%Y%m%d-%H%M).sql.gz"
+    name="kotone-itsm-$(date -u +%Y%m%d-%H%M).sql.gz"
     tmp="$DIR/.$name.partial"
     if pg_dump --no-owner --clean --if-exists | gzip -c > "$tmp" && [ -s "$tmp" ]; then
         mv -f "$tmp" "$DIR/$name"
@@ -28,7 +29,7 @@ backup_once() {
         size=$(wc -c < "$DIR/$name" | tr -d ' ')
         echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $name $size bytes ok" >> "$LOG"
         # Retention: keep the newest $KEEP backup files, delete older ones.
-        ls -1 "$DIR"/inventory-*.sql.gz 2>/dev/null | sort -r | tail -n +$((KEEP + 1)) | while read -r old; do
+        ls -1 "$DIR"/kotone-itsm-*.sql.gz 2>/dev/null | sort -r | tail -n +$((KEEP + 1)) | while read -r old; do
             rm -f "$old"
         done
         echo "$DIR/$name"

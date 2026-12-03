@@ -9,21 +9,19 @@
 </head>
 <body>
 {% set path = request.url.path %}
+{% set module = current_module(path) %}
 <header class="topbar">
-  <a class="brand" href="/devices">IT Inventory</a>
-  <nav aria-label="Main">
-    {% for href, text in [("/devices", "Devices"), ("/supplies", "Supplies"), ("/purchasing", "Purchasing"), ("/reviews", "Reviews"), ("/imports", "Add devices"),
-                          ("/people", "People"), ("/reports", "Reports"), ("/templates", "Templates")] %}
+  {% include "_switcher.html" %}
+  <a class="brand" href="{{ module.home }}">Kotone ITSM <span class="module">{{ module.name }}</span></a>
+  <nav aria-label="{{ module.name }}">
+    {% for href, text in module.nav %}
     <a href="{{ href }}"{% if path == href or path.startswith(href ~ "/") or (href == "/imports" and path == "/scan") %} aria-current="page"{% endif %}>{{ text }}</a>
     {% endfor %}
   </nav>
   <div class="right">
-    {% set theme = request.cookies.get("theme") %}
-    <form class="inline" method="post" action="/theme">
+    <form class="theme-seg" method="post" action="/theme" role="group" aria-label="Theme">
       <input type="hidden" name="back" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
-      {% set theme = theme if theme in ('light', 'auto') else 'dark' %}
-      <button name="theme" value="{{ {'dark': 'light', 'light': 'auto', 'auto': 'dark'}[theme] }}"
-        title="Theme: dark → light → auto (follow the OS)">Theme: {{ theme }}</button>
+      {% for t in THEMES %}<button name="theme" value="{{ t }}" aria-pressed="{{ 'true' if t == current_theme(request) else 'false' }}">{{ t | capitalize }}</button>{% endfor %}
     </form>
     {% if is_unlocked() %}<span class="pill p-green" title="Personal data can be read">Unlocked</span>
     {% else %}<span class="pill p-orange" title="Log in again to read personal data">Locked</span>{% endif %}

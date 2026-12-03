@@ -28,11 +28,12 @@ from app import crypto
 from app.db import get_db
 from app.models import AdminAccount
 
-COOKIE_NAME = "itinv_session"
+COOKIE_NAME = "kotone_session"
 SESSION_LIFETIME = 12 * 60 * 60  # seconds
 MIN_PASSWORD_LENGTH = 12
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_\-]{1,80}$")
-_WRAP_AAD = b"it-inventory data key v1"
+_WRAP_AAD = b"kotone-itsm data key v1"
+_LEGACY_WRAP_AAD = b"it-inventory data key v1"  # keys wrapped before the rename; rewrapped at the next login
 
 # Random per process: restarting the app invalidates every session. Rotated on logout and on a
 # password change, so a copied or stolen cookie stops working then too (there is only one admin).
@@ -64,8 +65,17 @@ def wrap_key(data_key: bytes, password: str, key_salt: bytes) -> bytes:
     return nonce + AESGCM(_scrypt(password, key_salt)).encrypt(nonce, data_key, _WRAP_AAD)
 
 
+def _unwrap(wrapped: bytes, password: str, key_salt: bytes) -> tuple[bytes, bool]:
+    """(data key, wrapped under the legacy label). InvalidTag if the password is wrong."""
+    aes = AESGCM(_scrypt(password, key_salt))
+    try:
+        return aes.decrypt(wrapped[:12], wrapped[12:], _WRAP_AAD), False
+    except InvalidTag:
+        return aes.decrypt(wrapped[:12], wrapped[12:], _LEGACY_WRAP_AAD), True
+
+
 def unwrap_key(wrapped: bytes, password: str, key_salt: bytes) -> bytes:
-    return AESGCM(_scrypt(password, key_salt)).decrypt(wrapped[:12], wrapped[12:], _WRAP_AAD)
+    return _unwrap(wrapped, password, key_salt)[0]
 
 
 # ---- account operations ------------------------------------------------------------------------
@@ -101,9 +111,13 @@ def authenticate(db: Session, username: str, password: str) -> AdminAccount | No
     if not (password_ok and hmac.compare_digest(username.encode(), account.username.encode())):
         return None
     try:
-        crypto.set_key(unwrap_key(account.wrapped_data_key, password, account.key_salt))
+        data_key, legacy = _unwrap(account.wrapped_data_key, password, account.key_salt)
     except InvalidTag:
         return None
+    if legacy:  # same key, same password and salt: only the label changes
+        account.wrapped_data_key = wrap_key(data_key, password, account.key_salt)
+        db.commit()
+    crypto.set_key(data_key)
     return account
 
 

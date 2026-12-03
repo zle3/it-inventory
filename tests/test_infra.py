@@ -101,7 +101,7 @@ def test_db_uses_named_volume_and_secret_from_env():
 def test_app_healthcheck_and_database_url():
     app = "\n".join(services()["app"])
     assert "/health" in app
-    assert "postgresql+psycopg2://inventory:${POSTGRES_PASSWORD}@db:5432/inventory" in app
+    assert "postgresql+psycopg2://itsm:${POSTGRES_PASSWORD}@db:5432/itsm" in app
 
 
 def test_dockerfile_non_root_no_access_log_version():
@@ -142,18 +142,18 @@ def test_backup_once_naming_mode_retention_and_log(tmp_path):
     backups = tmp_path / "backups"
     backups.mkdir()
     for i in range(35):  # older backups that retention must prune down to 30 in total
-        old = backups / f"inventory-2020010{i // 10}-{i:04d}.sql.gz"
+        old = backups / f"kotone-itsm-2020010{i // 10}-{i:04d}.sql.gz"
         old.write_bytes(b"x")
     env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "BACKUP_DIR": str(backups)}
     r = subprocess.run(["sh", str(ROOT / "scripts" / "backup-loop.sh"), "--once"],
                        env=env, capture_output=True, text=True, check=True)
     new = Path(r.stdout.strip().splitlines()[-1])
-    assert re.fullmatch(r"inventory-\d{8}-\d{4}\.sql\.gz", new.name)
+    assert re.fullmatch(r"kotone-itsm-\d{8}-\d{4}\.sql\.gz", new.name)
     assert new.exists() and new.stat().st_size > 0
     assert stat.S_IMODE(new.stat().st_mode) == 0o600
-    files = sorted(backups.glob("inventory-*.sql.gz"))
+    files = sorted(backups.glob("kotone-itsm-*.sql.gz"))
     assert len(files) == 30 and new in files
-    assert not (backups / "inventory-20200100-0000.sql.gz").exists()
+    assert not (backups / "kotone-itsm-20200100-0000.sql.gz").exists()
     log = (backups / "backup.log").read_text().strip().splitlines()
     assert len(log) == 1 and log[0].endswith(" ok") and new.name in log[0]
     assert "fake dump" not in (backups / "backup.log").read_text()
@@ -171,7 +171,7 @@ def test_backup_failure_is_logged(tmp_path):
     r = subprocess.run(["sh", str(ROOT / "scripts" / "backup-loop.sh"), "--once"],
                        env=env, capture_output=True, text=True)
     assert r.returncode != 0
-    assert list(backups.glob("inventory-*")) == []
+    assert list(backups.glob("kotone-itsm-*")) == []
     assert list(backups.glob(".*partial")) == []
     assert (backups / "backup.log").read_text().strip().endswith(" failed")
 

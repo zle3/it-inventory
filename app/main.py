@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from app.db import Base, engine
 from app.routers import auth, devices, imports, people, reports
 from app.migrate import upgrade_to_head
-from app.routers import guideline, health, purchasing, reviews, settings, supplies, theme
+from app.routers import guideline, health, purchasing, reviews, settings, supplies, theme, tickets
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from app.config import ALLOWED_HOSTS
@@ -20,7 +20,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="IT Inventory", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-for r in (auth, devices, imports, people, reports, reviews, theme, supplies, guideline, settings, purchasing):
+for r in (auth, devices, imports, people, reports, reviews, theme, supplies, guideline, settings, purchasing, tickets):
     app.include_router(r.router)
 app.include_router(health.router)
 app.add_middleware(CrossSiteMiddleware)

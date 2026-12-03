@@ -123,7 +123,8 @@ def test_map_ibase_two_memory_modules_and_latest_warranty():
 
 def test_map_ibase_without_os_row():
     c = lenovo.map_ibase(lenovo_mock.load("lenovo_ibase_PF0FAKE4.json")["data"])
-    assert "os" not in c and c["ship_to"] == "IN" and c["model"] == "Lenovo V15 G4 IRU"
+    # the fixture's ship-to country is blank (published repo): a blank country writes nothing
+    assert "os" not in c and "ship_to" not in c and c["model"] == "Lenovo V15 G4 IRU"
 
 
 def test_spec_strips_html_and_trademarks():
@@ -246,3 +247,10 @@ def test_lookup_disabled_leaves_pending(db, monkeypatch):
     d = _device(db, "PF0FAKE1")
     assert lenovo.lookup_devices(db, [d]) == {d.id: "skipped"}
     assert d.looked_up_at is None and d.model is None
+
+
+def test_map_ibase_ship_to_country():
+    import json
+    data = json.loads(json.dumps(lenovo_mock.load("lenovo_ibase_PF0FAKE4.json")["data"]).replace(
+        '"shipToCountry": ""', '"shipToCountry": "ZZ"'))
+    assert lenovo.map_ibase(data)["ship_to"] == "ZZ"

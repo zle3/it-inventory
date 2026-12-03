@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Owner-only, once per pre-rename install: move the running stack from the old Docker project "it-inventory"
+# (Postgres user and database "inventory") to "kotone-itsm" (user and database "itsm").
+#   sudo scripts/migrate-project
+# Steps: dump the old database -> stop the old containers (kept, with their volume) -> start the new database ->
+# restore the dump -> build and start the new stack -> health check (60 s).
+# Any failure: the new stack and its new volume are removed and the old containers start again, as they were.
+# Nothing old is deleted; at the end it prints the commands that remove the old containers, volume and images.
+# Safe to re-run: it does nothing once the kotone-itsm database volume exists. Logs steps (never data) to
+# ./backups/migrate-project.log; the dump stays in ./backups (root only).
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO"
+OLD=it-inventory OLD_USER=inventory NEW_USER=itsm NEW_VOLUME=kotone-itsm_pgdata
+HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:8080/health}
+LOG="$REPO/backups/migrate-project.log"
+git() { command git -c safe.directory="$REPO" "$@"; }
+say() { echo "$(date -Is) $*" | tee -a "$LOG"; }
+
+[ "$(id -u)" -eq 0 ] || { echo "Run with sudo: sudo scripts/migrate-project"; exit 64; }
+[ -f .env ] || { echo ".env missing: run sudo scripts/init-env first"; exit 64; }
+[ -z "$(git status --porcelain)" ] || { echo "Refusing: the git working tree has uncommitted changes (git status)."; exit 65; }
+umask 077
+mkdir -p backups && chown root:root backups && chmod 700 backups
+
+if docker volume inspect "$NEW_VOLUME" >/dev/null 2>&1; then
+  echo "Already migrated ($NEW_VOLUME exists). Updates: sudo scripts/update"; exit 0
+fi
+label() { echo "label=com.docker.compose.$1"; }
+OLD_RUNNING=$(docker ps -q --filter "$(label project=$OLD)")
+OLD_DB=$(docker ps -q --filter "$(label project=$OLD)" --filter "$(label service=db)")
+[ -n "$OLD_DB" ] || { echo "The old database (Docker project $OLD, service db) is not running. Nothing to migrate."; exit 66; }
+
+say "MIGRATE start: Docker project $OLD (user/db $OLD_USER) -> kotone-itsm (user/db $NEW_USER)"
+
+# 1. Dump the old database (same options as the daily backup, plus no grants: the new owner creates everything).
+DUMP="backups/migrate-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+docker exec "$OLD_DB" pg_dump -U "$OLD_USER" -d "$OLD_USER" --no-owner --no-privileges --clean --if-exists \
+  | gzip -c > "$DUMP.partial"
+gzip -t "$DUMP.partial" && [ -s "$DUMP.partial" ] || { rm -f "$DUMP.partial"; say "FAILED: dump; nothing was changed"; exit 1; }
+mv "$DUMP.partial" "$DUMP" && chmod 600 "$DUMP"
+say "dump written: $DUMP ($(stat -c %s "$DUMP") bytes)"
+
+fail() {
+  say "FAILED: $*"
+  docker compose down -v >>"$LOG" 2>&1 || true   # only the new project: its containers and its new volume
+  docker start $OLD_RUNNING >>"$LOG" 2>&1 && say "old stack started again; nothing else changed" \
+    || say "OLD STACK DID NOT START: sudo docker start $(echo $OLD_RUNNING)"
+  echo; echo "=== MIGRATION FAILED: $* ==="; echo "Log: $LOG"; exit 1
+}
+
+# 2. Stop the old stack (containers and volume kept, so it can start again).
+docker stop $OLD_RUNNING >>"$LOG" 2>&1 || fail "could not stop the old containers"
+say "old containers stopped: $(echo $OLD_RUNNING | wc -w)"
+
+# 3. New database, then restore the dump into it.
+docker compose up -d --wait db >>"$LOG" 2>&1 || fail "new database did not start"
+gunzip -c "$DUMP" | docker compose exec -T db psql -X -q -v ON_ERROR_STOP=1 -U "$NEW_USER" -d "$NEW_USER" >>"$LOG" 2>&1 \
+  || fail "restore failed (see $LOG)"
+say "restore done"
+
+# 4. Build and start everything. The app migrates the schema to the newest version on startup.
+export APP_VERSION
+APP_VERSION=$(git describe --always --dirty)
+docker compose build app >>"$LOG" 2>&1 || fail "build failed (see $LOG)"
+docker compose up -d >>"$LOG" 2>&1 || fail "docker compose up failed"
+
+OK=
+for _ in $(seq 1 30); do
+  BODY=$(curl -fsS --max-time 3 "$HEALTH_URL" 2>/dev/null || true)
+  if printf '%s' "$BODY" | grep -q '"status":"ok"' && printf '%s' "$BODY" | grep -qF "\"version\":\"$APP_VERSION\""; then
+    OK=1; break
+  fi
+  sleep 2
+done
+[ -n "$OK" ] || fail "health check did not report status ok and version $APP_VERSION within 60 s"
+say "MIGRATE ok: version $APP_VERSION"
+cat <<MSG
+
+=== MIGRATION OK ===
+Running as Docker project kotone-itsm, version $APP_VERSION. Log in again (the session cookie was renamed).
+Check your data. The old stack is stopped, not deleted. To go back:
+  sudo docker compose down && sudo docker start $(echo $OLD_RUNNING)
+When you are sure, remove the old containers, database volume, network and images (cannot be undone):
+  sudo docker rm $(echo $OLD_RUNNING) && sudo docker volume rm ${OLD}_pgdata && sudo docker network rm ${OLD}_default
+  sudo docker image rm ${OLD}-app inventory-app:previous
+MSG

@@ -104,8 +104,9 @@ def test_export_zip(client, db):
     assert r.headers["content-type"] == "application/zip"
     assert f"inventory-export-{date.today().isoformat()}.zip" in r.headers["content-disposition"]
     z = zipfile.ZipFile(io.BytesIO(r.content))
-    assert sorted(z.namelist()) == ["README.txt", "device_history.csv", "device_reviews.csv", "devices.csv", "people.csv",
-                                 "supplies.csv", "supply_history.csv"]
+    assert sorted(n for n in z.namelist() if "/" not in n) == [
+        "README.txt", "data.json", "device_history.csv", "device_reviews.csv", "devices.csv", "people.csv", "supplies.csv",
+        "supply_history.csv"]  # plus tables/<table>.csv (tests/test_export.py)
     for name in ("devices.csv", "people.csv", "device_history.csv"):
         assert z.read(name).startswith(b"\xef\xbb\xbf")
     people = list(csv.reader(io.StringIO(z.read("people.csv").decode("utf-8-sig"))))

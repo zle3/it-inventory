@@ -37,7 +37,7 @@ fi
 git -C "$MAIN" merge -q --ff-only "$BR"
 say "MERGED $BR -> main $(git -C "$MAIN" rev-parse --short HEAD) ($(grep -oE '[0-9]+ passed' /tmp/mq-$$.log))"
 rm -f /tmp/mq-$$.log
-# Portable package of the new main (dist/it-inventory-<date>-<sha>.7z). A failure here never undoes the merge.
+# Portable package of the new main (dist/kotone-itsm-<date>-<sha>.7z). A failure here never undoes the merge.
 if PKG=$("$MAIN/scripts/package" main 2>&1); then
   say "PACKAGED ${PKG##*package: OK: }"
 else

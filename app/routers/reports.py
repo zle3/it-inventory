@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import categories, checklist, crypto
+from app import categories, checklist, crypto, export
 from app.auth import require_login
 from app.db import get_db
 from app.filters import DeviceFilter
@@ -241,6 +241,15 @@ supply_history.csv - every quantity change and edit of a supply item, oldest fir
 {supply_history_cols}
 
 guideline/ - each published IT Purchasing Guideline release as the saved Word file
+
+COMPLETE DATA, for moving to other software (CONTAINS PERSONAL DATA: store securely)
+tables/<table>.csv - every table of the database, every column, every row (ordered by primary key), one file per
+  table, including modules not described above (tickets, settings, purchasing, saved views...). Column names are the
+  database's; encrypted columns are decrypted and lose their "_enc" suffix; binary columns (Word files) are base64.
+  Ids match across tables (e.g. device_history.device_id = devices.id). The admin login table is not included.
+data.json - the same tables in one JSON file: {{"format", "exported_at", "tables": {{"<table>": [{{column: value}}]}}}}
+  with real types (numbers, true/false, null, nested objects); timestamps ISO 8601, decimals as strings.
+  JSON is also valid YAML 1.2, so YAML tools read it as is.
 """
 
 
@@ -311,5 +320,10 @@ def export_zip(request: Request, db: Session = Depends(get_db), user: str = Depe
                                    history_cols="  " + ", ".join(hist_cols),
                                    supply_cols="  " + ", ".join(SUPPLY_COLUMNS),
                                    supply_history_cols="  " + ", ".join(SUPPLY_HISTORY_COLUMNS))
+        if view != "executive":
+            data = export.tables(db)
+            for name, header, rows in data:
+                z.writestr(f"tables/{name}.csv", build_csv(header, rows))
+            z.writestr("data.json", export.to_json(data, datetime.now(timezone.utc)))
         z.writestr("README.txt", readme)
     return _download(buf.getvalue(), "inventory-export", "zip", "application/zip")

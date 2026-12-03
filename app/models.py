@@ -376,3 +376,21 @@ class PurchaseHistory(Base):
     old_value: Mapped[str | None] = mapped_column(Text)
     new_value: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(String(200))
+
+
+class Ticket(Base):
+    """Tickets module: one row per ticket number in the ticketing system's export, plus the admin's notes.
+
+    Every text field can name people (contacts, owners), so all of them are stored encrypted with app.crypto, like
+    Person fields; only the ticket number and the first-import time are plaintext. Imports insert new numbers and
+    delete missing ones; they never change an existing row (app.tickets.sync).
+    """
+    __tablename__ = "tickets"
+
+    number: Mapped[str] = mapped_column(String(64), primary_key=True)
+    summary_enc: Mapped[bytes | None] = mapped_column(LargeBinary)  # from the export at first import, then editable
+    topic_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    blocker_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    owner_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    resolution_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)  # age counts from here

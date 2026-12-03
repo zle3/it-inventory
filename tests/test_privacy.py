@@ -337,3 +337,17 @@ def test_compose_binds_localhost_and_db_unpublished():
     db_block = text.split("\n  db:")[1].split("\n  app:")[0]
     assert "ports" not in db_block and "expose" not in db_block
     assert "--no-access-log" in (ROOT / "Dockerfile").read_text()
+
+
+def test_lenovo_fixtures_use_fake_serials():
+    """The repository is published: recorded Lenovo responses must carry made-up serials, never real ones."""
+    import json
+    from pathlib import Path
+    for path in (Path(__file__).parent / "fixtures").glob("lenovo_*_*.json"):
+        serial = path.stem.rsplit("_", 1)[1]
+        if serial == "notfound":  # the "unknown serial" response
+            continue
+        assert "FAKE" in serial, f"{path.name}: rename to a made-up serial like PF0FAKE9"
+        text = path.read_text(encoding="utf-8")
+        json.loads(text)
+        assert '"requestId"' not in text or "FAKE" in json.loads(text).get("requestId", "FAKE"), path.name

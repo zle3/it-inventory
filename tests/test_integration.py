@@ -88,14 +88,14 @@ def _run_loop(tmp_path, existing_age_hours=None):
     backups = tmp_path / "backups"
     backups.mkdir()
     if existing_age_hours is not None:
-        old = backups / "inventory-20200101-0000.sql.gz"
+        old = backups / "kotone-itsm-20200101-0000.sql.gz"
         old.write_bytes(b"x")
         t = time.time() - existing_age_hours * 3600
         os.utime(old, (t, t))
     env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "BACKUP_DIR": str(backups)}
     subprocess.run(["sh", str(ROOT / "scripts" / "backup-loop.sh")], env=env, capture_output=True, timeout=20)
     assert (tmp_path / "slept").read_text().strip() == "3600"  # checks again every hour
-    return sorted(p.name for p in backups.glob("inventory-*.sql.gz"))
+    return sorted(p.name for p in backups.glob("kotone-itsm-*.sql.gz"))
 
 
 @pytest.mark.skipif(shutil.which("sh") is None, reason="needs sh")
@@ -105,7 +105,7 @@ def test_backup_loop_backs_up_at_start_when_none(tmp_path):
 
 @pytest.mark.skipif(shutil.which("sh") is None, reason="needs sh")
 def test_backup_loop_skips_when_recent(tmp_path):
-    assert _run_loop(tmp_path, existing_age_hours=2) == ["inventory-20200101-0000.sql.gz"]
+    assert _run_loop(tmp_path, existing_age_hours=2) == ["kotone-itsm-20200101-0000.sql.gz"]
 
 
 @pytest.mark.skipif(shutil.which("sh") is None, reason="needs sh")

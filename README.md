@@ -1,6 +1,18 @@
-# IT Inventory
+# Kotone ITSM
 
-A barebones local web app for the IT equipment inventory: devices (serials, specs, Lenovo warranty
+One local web app with modules for IT work: **IT Inventory** and **Tickets** today (IPAM, racks and floor plans
+later), sharing one login, one theme, one Settings page and one full data export (`/reports/export.zip`: every table
+as CSV plus `data.json`, so all data can move to other software). The 9-dot button in the top bar switches modules.
+Docker project `kotone-itsm` (pinned with `name:` in `docker-compose.yml`, so the folder name does not matter), Postgres
+user and database `itsm`.
+
+**Upgrading an install from before the rename** (Docker project `it-inventory`, user and database `inventory`): run
+`sudo scripts/migrate-project` once instead of `sudo scripts/update`. It dumps the old database, stops the old
+containers, restores into the new project, and checks health; any failure starts the old stack again. Nothing old is
+deleted: it prints the commands for that. Everyone logs in once more (the session cookie was renamed). Until it has
+run, `scripts/update` refuses.
+
+**IT Inventory** module: devices (serials, specs, Lenovo warranty
 lookups, status, location, disposition), the people they are assigned to, full change history, CSV
 imports and reports. FastAPI + server-rendered HTML forms, PostgreSQL in Docker, runs on one PC
 under Ubuntu WSL.
@@ -27,7 +39,7 @@ under Ubuntu WSL.
 ```sh
 sudo apt-get install -y docker.io docker-compose-v2
 sudo systemctl enable --now docker
-cd it-inventory
+cd kotone-itsm
 sudo scripts/init-env               # once: creates .env with a random database password
 sudo docker compose up -d --build
 ```
@@ -42,7 +54,8 @@ of its existing database.
 
 - **Daily, automatic.** The `backup` service runs while the stack is up. On start it backs up
   immediately if the newest backup is older than 24 hours (or there is none), then every 24 hours.
-- **Files:** `backups/inventory-YYYYmmdd-HHMM.sql.gz` (time in UTC), mode 600, directory root-only.
+- **Files:** `backups/kotone-itsm-YYYYmmdd-HHMM.sql.gz` (time in UTC), mode 600, directory root-only. Backups from before
+  the rename (`inventory-*.sql.gz`) are kept, never pruned, and still restore with `scripts/rollback`.
   The newest 30 backup files are kept; older ones are deleted.
 - **Status:** `sudo tail backups/backup.log` shows one line per run (time, file, size, ok/failed).
 - **On demand:** `sudo scripts/backup` (same naming; prints the new file's path).
@@ -64,7 +77,7 @@ people data readable for the logged-in admin, so treat the file as personal data
 
 ## Portable package
 
-Every merge through `scripts/mq` also writes `dist/it-inventory-<yyyymmdd>-<shortsha>.7z` (run `scripts/package` by
+Every merge through `scripts/mq` also writes `dist/kotone-itsm-<yyyymmdd>-<shortsha>.7z` (run `scripts/package` by
 hand for the same). It holds only the files tracked in git (`git archive`), so `.env`, `backups/` and local
 databases never go in. Before the archive is written, `tools/portable-check` scans the staged files for site
 data (`.env`, `*.db`, `backups/`, secrets, private keys) and for company terms from a local denylist
@@ -96,3 +109,13 @@ scripts/mq log      # show queue history
 ```
 
 On rejection (conflict or failing tests), fix, commit and submit again.
+
+## Tickets module
+
+`/tickets`: import the ticketing system's CSV or TSV export; each import syncs the list (numbers missing from the
+export are deleted, new ones added, existing rows and your notes untouched). Per ticket: summary (from the export at
+first import, then yours), topic / system, blocker, owner, ideal resolution, and age since first import. Sort by
+number or age, search, edits save as you type. The export's column headers are site settings (Settings page:
+"Tickets: number column", "Tickets: summary column"). Ticket text can name people, so it is encrypted like People and
+needs the unlocked data key.
+

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Owner-only: update the running app to the code on the current branch (normally main).
 #   sudo scripts/update
-# Steps: refuse a dirty tree -> keep the running image as inventory-app:previous -> backup -> build -> up ->
+# Steps: refuse a dirty tree -> keep the running image as kotone-itsm-app:previous -> backup -> build -> up ->
 # health check (status ok + expected version, 60 s) -> on failure run scripts/rollback --yes automatically.
 # Logs steps (never data) to ./backups/update.log.
 set -euo pipefail
@@ -16,6 +16,11 @@ say() { echo "$(date -Is) $*" | tee -a "$LOG"; }
 die() { say "FAILED: $*"; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || docker info >/dev/null 2>&1 || { echo "Run with sudo: sudo scripts/update"; exit 64; }
+# Not yet moved from the pre-rename Docker project: starting "kotone-itsm" now would mean an empty database.
+if [ -n "$(docker ps -aq --filter label=com.docker.compose.project=it-inventory)" ] \
+   && ! docker volume inspect kotone-itsm_pgdata >/dev/null 2>&1; then
+  echo "First run once: sudo scripts/migrate-project (moves the database to the kotone-itsm Docker project)."; exit 67
+fi
 [ -z "$(git status --porcelain)" ] || { echo "Refusing: the git working tree has uncommitted changes (git status)."; exit 65; }
 
 export APP_VERSION
@@ -27,8 +32,8 @@ CID=$(docker compose ps -q "$APP_SERVICE" 2>/dev/null || true)
 if [ -n "$CID" ]; then
   OLD_IMAGE=$(docker inspect --format '{{.Image}}' "$CID")
   OLD_VERSION=$(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null | sed -nE 's/.*"version":"([^"]*)".*/\1/p' || true)
-  docker tag "$OLD_IMAGE" inventory-app:previous
-  say "previous image ${OLD_IMAGE:7:12} (version ${OLD_VERSION:-unknown}) tagged inventory-app:previous"
+  docker tag "$OLD_IMAGE" kotone-itsm-app:previous
+  say "previous image ${OLD_IMAGE:7:12} (version ${OLD_VERSION:-unknown}) tagged kotone-itsm-app:previous"
 else
   say "no running app container; first install, nothing to roll back to"
 fi
@@ -40,7 +45,7 @@ say "backup done: $(ls -1t "$REPO"/backups/*.gz 2>/dev/null | head -1 | xargs -r
 # 3. Build and start. The app migrates the database to the newest schema on startup.
 fail() {
   say "FAILED: $*"
-  if docker image inspect inventory-app:previous >/dev/null 2>&1 && [ -n "$CID" ]; then
+  if docker image inspect kotone-itsm-app:previous >/dev/null 2>&1 && [ -n "$CID" ]; then
     say "rolling back automatically"
     "$REPO/scripts/rollback" --yes && say "ROLLBACK ok: running the previous version again" \
       || say "ROLLBACK FAILED: run sudo scripts/diagnose and share its output"

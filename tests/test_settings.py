@@ -27,12 +27,16 @@ DEFAULTS = {
     "ad_description_marker": "CHANGE ME",
     "guideline_default_title": "IT Purchasing Guideline",
     "guideline_author": "IT",
+    "tickets_number_column": "Ticket #",
+    "tickets_summary_column": "Summary Description",
 }
 GOOD = {
     "ad_script_path": r"D:\Scripts\Join OU\Add-Computer.ps1",
     "ad_description_marker": "NEW PC",
     "guideline_default_title": "FAKE Buying Guide",
     "guideline_author": "FAKE Desk",
+    "tickets_number_column": "FAKE Case",
+    "tickets_summary_column": "FAKE Title",
 }
 
 

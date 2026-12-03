@@ -24,9 +24,9 @@ done
 [ -n "$FILE" ] || FILE=$(ls -1t "$REPO"/backups/*.sql.gz 2>/dev/null | head -1 || true)
 [ -n "$FILE" ] && [ -f "$FILE" ] || { echo "No backup file found (looked in ./backups/*.sql.gz)."; exit 66; }
 gzip -t "$FILE" || { echo "Backup file is damaged: $FILE"; exit 66; }
-docker image inspect inventory-app:previous >/dev/null 2>&1 || { echo "No inventory-app:previous image to return to."; exit 66; }
+docker image inspect kotone-itsm-app:previous >/dev/null 2>&1 || { echo "No kotone-itsm-app:previous image to return to."; exit 66; }
 
-# The image name compose runs for the app service (e.g. it-inventory-app or inventory-app:latest).
+# The image name compose runs for the app service (e.g. kotone-itsm-app).
 APP_IMAGE=$(docker compose config --images "$APP_SERVICE" 2>/dev/null | head -1 || true)
 if [ -z "$APP_IMAGE" ]; then
   CID=$(docker compose ps -aq "$APP_SERVICE" 2>/dev/null | head -1 || true)
@@ -35,7 +35,7 @@ fi
 [ -n "$APP_IMAGE" ] || { echo "Cannot find the app image name from docker compose config."; exit 70; }
 
 echo "Rollback will:"
-echo "  - run image inventory-app:previous as $APP_IMAGE"
+echo "  - run image kotone-itsm-app:previous as $APP_IMAGE"
 echo "  - REPLACE the database with $(basename "$FILE") ($(date -r "$FILE" '+%Y-%m-%d %H:%M'))"
 echo "    Changes made after that backup are lost."
 if [ -z "$YES" ]; then
@@ -45,7 +45,7 @@ fi
 
 say "ROLLBACK start: backup $(basename "$FILE")"
 docker compose stop "$APP_SERVICE" >>"$LOG" 2>&1 || true
-docker tag inventory-app:previous "$APP_IMAGE"
+docker tag kotone-itsm-app:previous "$APP_IMAGE"
 docker compose up -d "$DB_SERVICE" >>"$LOG" 2>&1
 for _ in $(seq 1 30); do
   docker compose exec -T "$DB_SERVICE" sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' && break

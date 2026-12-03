@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # On-demand database backup. Run with sudo from the repository:  sudo scripts/backup
-# Writes backups/inventory-YYYYmmdd-HHMM.sql.gz (mode 600) using the same script as the daily
+# Writes backups/kotone-itsm-YYYYmmdd-HHMM.sql.gz (mode 600) using the same script as the daily
 # backup service, and prints the path of the new file on the last line.
 set -euo pipefail
 cd "$(dirname "$0")/.."

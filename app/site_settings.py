@@ -20,6 +20,10 @@ FIELDS = {
     "guideline_default_title": ("Guideline default title", "IT Purchasing Guideline",
                                 "Title used when the guideline has no title saved yet."),
     "guideline_author": ("Guideline author", "IT", "Author written into the purchasing guideline .docx."),
+    "tickets_number_column": ("Tickets: number column", "Ticket #",
+                              "Column header of the ticket number in your ticketing system's CSV export."),
+    "tickets_summary_column": ("Tickets: summary column", "Summary Description",
+                               "Column header of the ticket summary in the export (used once, at first import)."),
 }
 DEFAULTS = {k: v[1] for k, v in FIELDS.items()}
 
@@ -52,7 +56,7 @@ def validate(key: str, value: str) -> str | None:
     elif key == "guideline_default_title":
         if len(value) > 200:
             return f"{label}: at most 200 characters."
-    elif key == "guideline_author":
+    elif key in ("guideline_author", "tickets_number_column", "tickets_summary_column"):
         if len(value) > 100:
             return f"{label}: at most 100 characters."
     return None

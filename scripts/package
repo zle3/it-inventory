@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build a portable package of the app that any organization can use:  scripts/package [REV]
-#   -> dist/it-inventory-<yyyymmdd>-<shortsha>.7z   (REV defaults to main)
+#   -> dist/kotone-itsm-<yyyymmdd>-<shortsha>.7z   (REV defaults to main)
 # Only files tracked in git at REV are packaged (git archive), never the working tree, so .env, backups/,
 # local databases and exports cannot slip in. The staged tree is scanned by portable-check (the shared leak
 # check, shipped inside the package as tools/portable-check); any hit means no archive is written.
@@ -10,7 +10,7 @@ set -euo pipefail
 REPO=$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir | xargs dirname)
 REV=${1:-main}
 SHA=$(git -C "$REPO" rev-parse --short "$REV^{commit}")
-NAME="it-inventory-$(date +%Y%m%d)-$SHA"
+NAME="kotone-itsm-$(date +%Y%m%d)-$SHA"
 DIST="$REPO/dist"
 CHECK=${PORTABLE_CHECK:-$(dirname "$REPO")/tools/portable-check}
 
@@ -25,9 +25,9 @@ if [ -z "$SEVENZIP" ]; then
 fi
 winpath() { case "$SEVENZIP" in *.exe) wslpath -w "$1" ;; *) echo "$1" ;; esac; }
 
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/it-inventory-package.XXXXXX")
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/kotone-itsm-package.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
-ROOT="$STAGE/it-inventory"
+ROOT="$STAGE/kotone-itsm"
 mkdir -p "$ROOT/tools"
 git -C "$REPO" archive --format=tar "$REV" | tar -x -C "$ROOT"
 cp "$CHECK" "$ROOT/tools/portable-check"
@@ -38,6 +38,6 @@ python3 -I "$CHECK" "$ROOT" || fail "leak check found site or company data; arch
 mkdir -p "$DIST"
 TMP="$DIST/.$NAME.7z.part"
 rm -f "$TMP"
-(cd "$STAGE" && "$SEVENZIP" a -t7z -mx=9 -bd -bso0 -bsp0 "$(winpath "$TMP")" it-inventory) || { rm -f "$TMP"; fail "7-Zip failed"; }
+(cd "$STAGE" && "$SEVENZIP" a -t7z -mx=9 -bd -bso0 -bsp0 "$(winpath "$TMP")" kotone-itsm) || { rm -f "$TMP"; fail "7-Zip failed"; }
 mv -f "$TMP" "$DIST/$NAME.7z"
 echo "package: OK: $DIST/$NAME.7z ($(find "$ROOT" -type f | wc -l) files, $(du -h "$DIST/$NAME.7z" | cut -f1))"

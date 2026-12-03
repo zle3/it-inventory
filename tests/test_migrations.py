@@ -732,7 +732,7 @@ def test_0018_creates_settings_with_defaults_and_downgrade_drops_it(tmp_path):
     engine = _file_engine(tmp_path)
     _upgrade_to(engine, "0017")
     assert not inspect(engine).has_table("app_settings")
-    upgrade_to_head(engine)
+    _upgrade_to(engine, "0018")
 
     def rows():
         with engine.connect() as conn:
@@ -744,12 +744,33 @@ def test_0018_creates_settings_with_defaults_and_downgrade_drops_it(tmp_path):
         conn.execute(text("UPDATE app_settings SET value = 'FAKE Desk' WHERE key = 'guideline_author'"))
     edited = rows()
     _stamp(engine, "0017")  # re-run: the existing table and its values are kept
-    upgrade_to_head(engine)
+    _upgrade_to(engine, "0018")
     assert rows() == edited
     cfg = alembic_config()
     with engine.begin() as conn:
         cfg.attributes["connection"] = conn
         command.downgrade(cfg, "0017")
     assert not inspect(engine).has_table("app_settings")
-    upgrade_to_head(engine)
+    _upgrade_to(engine, "0018")
     assert rows()["guideline_author"] == "IT"
+
+
+def test_0020_creates_tickets_and_seeds_its_settings(tmp_path):
+    """0019 -> 0020: empty tickets table and the two export-column settings; downgrade removes both."""
+    from alembic import command
+    from app.migrate import alembic_config
+    engine = _file_engine(tmp_path)
+    _upgrade_to(engine, "0019")
+    upgrade_to_head(engine)
+    assert inspect(engine).has_table("tickets")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM tickets")).scalar() == 0
+        settings = dict(conn.execute(text("SELECT key, value FROM app_settings WHERE key LIKE 'tickets_%'")).all())
+    assert settings == {"tickets_number_column": "Ticket #", "tickets_summary_column": "Summary Description"}
+    cfg = alembic_config()
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.downgrade(cfg, "0019")
+    assert not inspect(engine).has_table("tickets")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM app_settings WHERE key LIKE 'tickets_%'")).scalar() == 0

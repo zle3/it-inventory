@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Tickets · Kotone ITSM{% endblock %}
+{% block content %}
+<style>
+  /* Condensed grid: cells read as text until hovered or focused, and grow with their content. */
+  table.tickets { table-layout: fixed; min-width: 960px; }
+  table.tickets td { padding: 0; vertical-align: top; }
+  table.tickets td.num { padding: 6px 12px; font-weight: 600; white-space: nowrap; text-align: left; }
+  table.tickets td.age { padding: 6px 12px; color: var(--muted); white-space: nowrap; }
+  table.tickets .c-num { width: 96px; } table.tickets .c-age { width: 64px; } table.tickets .c-summary { width: 26%; }
+  table.tickets .c-owner { width: 128px; }
+  table.tickets textarea.cell { min-height: 32px; padding: 6px 12px; border-color: transparent; border-radius: 0; background: transparent;
+                                resize: none; field-sizing: content; box-shadow: none; }
+  table.tickets textarea.cell:hover { border-color: var(--border); }
+  table.tickets textarea.cell:focus { background: var(--control); border-color: var(--accent); }
+  table.tickets textarea.cell[data-save="saved"] { border-color: var(--p-green); }
+  table.tickets textarea.cell[data-save="failed"] { border-color: var(--p-red); background: var(--err-bg); }
+  .row-save { margin: 4px 0 0; min-height: 22px; padding: 0 8px; font-size: 0.75rem; }
+  .js .row-save { display: none; }
+  .table-wrap { overflow-x: auto; }
+</style>
+<div class="page-head">
+  <h1>Tickets <span class="muted">{{ tickets|length }}{% if q %} of {{ total }}{% endif %}</span></h1>
+  <div class="actions">
+    <form class="inline" method="post" action="/tickets/import" enctype="multipart/form-data">
+      <input type="file" name="file" accept=".csv,.tsv,.txt" required aria-label="Ticketing system export (CSV or TSV)">
+      <button type="submit" class="primary">Import</button>
+    </form>
+  </div>
+  <p class="sub">Each import syncs the list: tickets missing from the export are removed, new ones added, your notes kept.</p>
+</div>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+{% if added is not none %}<div class="flash" role="status">Imported: {{ added }} new, {{ removed }} removed.</div>{% endif %}
+
+<form method="get" action="/tickets" class="filters">
+  <label>Search<input type="search" name="q" value="{{ q }}" placeholder="Number, summary, owner…"></label>
+  <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">
+  <button type="submit">Search</button>{% if q %} <a href="/tickets?sort={{ sort }}&amp;dir={{ dir }}">Clear</a>{% endif %}
+  <span class="muted small" id="save-status" aria-live="polite"></span>
+</form>
+
+{% macro sort_head(col, label) %}
+<th scope="col"{% if sort == col %} aria-sort="{{ 'ascending' if (dir == 'asc') != (col == 'age') else 'descending' }}"{% endif %}>
+  <a href="{{ sort_url(col) }}"{% if sort == col %} class="sorted"{% endif %}>{{ label }}{% if sort == col %} {{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a></th>
+{% endmacro %}
+<div class="table-wrap">
+<table class="tickets">
+  <colgroup><col class="c-num"><col class="c-age"><col class="c-summary"><col><col><col class="c-owner"><col></colgroup>
+  <thead><tr>
+    {{ sort_head("number", "Ticket") }}{{ sort_head("age", "Age") }}
+    {% for f, label in fields %}<th scope="col">{{ label }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for t in tickets %}
+    {% set row = "t-" ~ loop.index %}
+    <tr>
+      <td class="num">{{ t.number }}
+        <form id="{{ row }}" method="post" action="/tickets/{{ t.number | urlencode }}">
+          <input type="hidden" name="back" value="{{ back }}">
+          <button type="submit" class="row-save">Save</button>
+        </form></td>
+      <td class="age" title="First imported {{ t.first_seen.strftime('%Y-%m-%d %H:%M') }} UTC">{{ t.age }}</td>
+      {% for f, label in fields %}
+      <td><textarea class="cell" name="{{ f }}" form="{{ row }}" rows="1" aria-label="{{ label }}, ticket {{ t.number }}">{{ t.values[f] }}</textarea></td>
+      {% endfor %}
+    </tr>
+  {% else %}
+    <tr><td class="empty" colspan="7">{% if q %}No tickets match.{% else %}No tickets yet. Import a CSV export from the ticketing system.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<script src="/static/tickets.js"></script>
+{% endblock %}

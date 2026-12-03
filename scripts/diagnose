@@ -31,7 +31,7 @@ echo "code on disk:  $(git describe --always --dirty 2>/dev/null || echo unknown
 echo "health:        $(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null || echo 'NOT RESPONDING')"
 echo "schema in db:  $(echo 'SELECT version_num FROM alembic_version;' | psql_q || echo unknown)"
 echo "newest migration in code: $(ls migrations/versions/*.py 2>/dev/null | xargs -r -n1 basename | sort | tail -1)"
-echo "previous image for rollback: $(docker image inspect --format '{{.Created}}' inventory-app:previous 2>/dev/null || echo none)"
+echo "previous image for rollback: $(docker image inspect --format '{{.Created}}' kotone-itsm-app:previous 2>/dev/null || echo none)"
 
 section "Containers"
 docker compose ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Status}}\t{{.Image}}' 2>&1 | scrub

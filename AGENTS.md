@@ -23,7 +23,9 @@ cannot work without it; keep such changes minimal and additive.
 | infra | `Dockerfile`, `docker-compose.yml`, `README.md`, `scripts/init-env`, `scripts/backup`, `scripts/package`, `.env.example`, `.dockerignore`, `tests/test_infra.py` |
 | reviews | `app/checklist.py`, `app/routers/reviews.py`, `app/templates/reviews/`, `tests/test_reviews.py` |
 | purchasing | `app/purchasing.py`, `app/routers/purchasing.py`, `app/templates/purchasing/`, `app/static/purchasing.js`, `tests/test_purchasing.py` |
-| updates | `alembic.ini`, `migrations/`, `app/migrate.py`, `app/routers/health.py`, `scripts/update`, `scripts/rollback`, `scripts/diagnose`, `docs/UPDATING.md`, `tests/test_migrations.py` |
+| tickets | `app/tickets.py`, `app/routers/tickets.py`, `app/templates/tickets/`, `app/static/tickets.js`, `tests/test_tickets.py` |
+| export | `app/export.py`, `tests/test_export.py` (every table in `/reports/export.zip`; a new module's table needs nothing here) |
+| updates | `alembic.ini`, `migrations/`, `app/migrate.py`, `app/routers/health.py`, `scripts/update`, `scripts/rollback`, `scripts/diagnose`, `scripts/migrate-project`, `docs/UPDATING.md`, `tests/test_migrations.py`, `tests/test_rename.py` |
 
 ## Rules of the code
 - Every device field change goes through `app.history.apply_changes` (or `record_assignment`), so history and manual-override locks stay correct.
@@ -47,4 +49,4 @@ Nobody but the owner ever sees the live database. So:
 Work in your own worktree on your own branch, commit, then run `scripts/mq submit` from the worktree.
 It rebases onto main, runs `pytest`, checks the app imports, and fast-forwards main. On rejection, fix and resubmit.
 After the merge it runs `scripts/package` (portable `.7z` in `dist/`, leak-checked by `tools/portable-check`). A `REJECT-PACKAGE` line means the merge stands but no package was written: remove the flagged data and run `scripts/package`.
-Tests: `../it-inventory/.venv/bin/python -m pytest -q` (shared venv in the main checkout).
+Tests: `../kotone-itsm/.venv/bin/python -m pytest -q` (shared venv in the main checkout).

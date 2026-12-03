@@ -1,4 +1,4 @@
-# Updating IT Inventory
+# Updating Kotone ITSM
 
 Nobody but the owner ever sees the live database. Developers (and AI assistants) fix bugs with fake data;
 the owner deploys, rolls back and reports problems with three scripts.
@@ -27,11 +27,12 @@ Run from the repo folder.
 | Task | Command |
 |---|---|
 | Install the newest code | `sudo scripts/update` |
+| Once, on an install from before the rename to Kotone ITSM | `sudo scripts/migrate-project` (see README) |
 | Undo the last update | `sudo scripts/rollback` (previous image + newest backup; asks you to type YES) |
 | Restore a specific backup | `sudo scripts/rollback backups/<file>.sql.gz` |
 | Report a problem | `sudo scripts/diagnose > diagnose.txt` and send that file |
 
-`scripts/update` refuses to run with uncommitted changes, keeps the running image as `inventory-app:previous`, takes a
+`scripts/update` refuses to run with uncommitted changes, keeps the running image as `kotone-itsm-app:previous`, takes a
 backup, builds, starts, and waits up to 60 s for `/health` to report the new version. If that fails it rolls back by
 itself. Its log is `backups/update.log` (steps only, no data).
 

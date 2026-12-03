@@ -1,6 +1,10 @@
-{# Colors for light and dark mode. theme cookie: "light" | "auto" (follow the OS) | absent = dark.
+{# Colors for the three themes. theme cookie: "dark" | "light" | absent = kotone (see app.web.current_theme).
+   kotone: the owner's palette (zli-ppr: lavender-grey neutral, mauve accent, rose for errors), dark.
+   dark and light: the original IT Inventory palettes.
    One accent color (--accent); --p-* are the status pill hues (see _ui.html and _macros.html). #}
 <style>
+  {% set theme = current_theme(request) %}
+  {% if theme == "light" %}
   :root {
     color-scheme: light;
     --bg: #f5f5f7; --fg: #1d1d1f; --muted: #6e6e73; --link: #0066cc;
@@ -15,7 +19,8 @@
     --p-green: #1b7d34; --p-red: #c42b25; --p-brown: #85613d; --p-gray: #6e6e73; --p-yellow: #8a6a00;
     --p-pink: #c4245f;
   }
-  {% set dark %}
+  {% elif theme == "dark" %}
+  :root {
     color-scheme: dark;
     --bg: #16191d; --fg: #e8eaed; --muted: #9aa3ad; --link: #6cb2ff;
     --accent: #2f87f0; --accent-press: #2474d6; --accent-fg: #fff; --focus: rgba(76, 155, 255, .55);
@@ -28,10 +33,22 @@
     --p-blue: #6cb2ff; --p-orange: #ffa94d; --p-teal: #5fd3de; --p-indigo: #9b97ff; --p-purple: #d38fff;
     --p-green: #5bd57c; --p-red: #ff7369; --p-brown: #cfa97f; --p-gray: #a1a1a6; --p-yellow: #f2cc4d;
     --p-pink: #ff7aa8;
-  {% endset %}
-  {% set theme = request.cookies.get("theme") %}
-  {% if theme == "auto" %}@media (prefers-color-scheme: dark) { :root { {{ dark }} } }
-  {% elif theme != "light" %}:root { {{ dark }} }
+  }
+  {% else %}
+  :root {
+    color-scheme: dark;
+    --bg: #2d2d3f; --fg: #f9f9fb; --muted: #b4b4c9; --link: #d9c6d0;
+    --accent: #84596f; --accent-press: #6c495b; --accent-fg: #fff; --focus: rgba(186, 153, 170, .6);
+    --surface: #34344a; --surface-2: #3a3a51; --control: #3e3e56; --control-press: #4f4f6e;
+    --bar: rgba(45, 45, 63, .72); --bar-solid: #2d2d3f; --bar-fg: #f9f9fb; --bar-muted: #b4b4c9;
+    --border: #4f4f6e; --hairline: #3e3e56; --head: #3a3a51; --hover: #3a3a51; --selected: #533846;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    --ok-bg: #1f3328; --ok-border: #2f5a3a; --err-bg: #3f1f2e; --err-border: #881337;
+    --warn-bg: #3a3020; --warn-border: #6b5222;
+    --p-blue: #6cb2ff; --p-orange: #ffa94d; --p-teal: #5fd3de; --p-indigo: #9b97ff; --p-purple: #d38fff;
+    --p-green: #5bd57c; --p-red: #fda4af; --p-brown: #cfa97f; --p-gray: #a1a1a6; --p-yellow: #f2cc4d;
+    --p-pink: #ff7aa8;
+  }
   {% endif %}
   a { color: var(--link); }
 </style>

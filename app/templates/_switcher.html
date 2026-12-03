@@ -1,0 +1,9 @@
+{# Module switcher (9 dots): a grid of tiles, one per module of the platform (app.web.MODULES). A native popover sits in the top layer, so the
+   top bar's overflow does not clip it, and it needs no script (the CSP allows none inline). #}
+<button type="button" class="apps-btn" popovertarget="apps" aria-label="Switch module" title="Switch module">
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">{% for y in (3, 8, 13) %}{% for x in (3, 8, 13) %}<circle cx="{{ x }}" cy="{{ y }}" r="1.5"/>{% endfor %}{% endfor %}</svg>
+</button>
+<nav id="apps" class="apps" popover aria-label="Modules">
+  {% for m in MODULES %}<a class="app-tile" href="{{ m.home }}"{% if m is sameas module %} aria-current="page"{% endif %}>
+    <span class="app-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="{{ m.icon }}"/></svg></span>{{ m.name }}</a>{% endfor %}
+</nav>

@@ -1,20 +1,22 @@
-# IT Inventory: PostgreSQL + app + daily backups.
+# Kotone ITSM: PostgreSQL + app + daily backups.
 # Secrets come from .env (create it once with: sudo scripts/init-env).
 # Only the app is reachable, and only from this PC: 127.0.0.1:8080. The database publishes no ports.
-name: it-inventory
+# Project name pinned: the volume (database), network and image names derive from it, not from the folder.
+# Installs from before the rename ran as project "it-inventory" (user/db "inventory"): sudo scripts/migrate-project.
+name: kotone-itsm
 
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: inventory
-      POSTGRES_DB: inventory
+      POSTGRES_USER: itsm
+      POSTGRES_DB: itsm
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing .env - run sudo scripts/init-env first}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      test: ["CMD-SHELL", "pg_isready -U itsm -d itsm"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -29,7 +31,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg2://inventory:${POSTGRES_PASSWORD}@db:5432/inventory
+      DATABASE_URL: postgresql+psycopg2://itsm:${POSTGRES_PASSWORD}@db:5432/itsm
     ports:
       - "127.0.0.1:8080:8000"
     healthcheck:
@@ -47,8 +49,8 @@ services:
         condition: service_healthy
     environment:
       PGHOST: db
-      PGUSER: inventory
-      PGDATABASE: inventory
+      PGUSER: itsm
+      PGDATABASE: itsm
       PGPASSWORD: ${POSTGRES_PASSWORD}
     entrypoint: ["/bin/sh", "/backup-loop.sh"]
     volumes:
